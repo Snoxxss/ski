@@ -494,6 +494,11 @@ function enveloppe(pts){ // enveloppe convexe (monotone chain)
 }
 
 /* ---------- Données OpenStreetMap (Overpass) ---------- */
+// Copie des données OSM livrée avec l'application (donnees/*.json) : ouverture rapide, sans dépendre des serveurs OSM.
+async function donneesIntegrees(nom,cle){
+  try{const r=await fetch("donnees/"+nom);if(!r.ok)return null;const o=await r.json();
+    if(!o||!o.d||!o.d.length)return null;try{localStorage.setItem(cle,JSON.stringify(o));}catch(e){}return o.d;}catch(e){return null;}
+}
 async function charger(){
   let ancien=null;
   try{
@@ -501,6 +506,7 @@ async function charger(){
     if(c&&Date.now()-c.t<CACHE_JOURS*864e5)return c.d;
     if(c)ancien=c.d; // copie périmée : servira si les serveurs ne répondent pas
   }catch(e){}
+  const integ=await donneesIntegrees("pistes_osm.json",CACHE_KEY);if(integ)return integ;
   const b=BBOX.join(",");
   const q=`[out:json][timeout:90];(way["piste:type"="downhill"](${b});way["aerialway"](${b}););out tags geom;`;
   const eps=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter",
@@ -926,6 +932,7 @@ const LARGEUR_ROUTE={motorway:14,trunk:11,primary:9,secondary:8,tertiary:7,uncla
 async function chargerRoutes(){
   const CLE="ski4v_routes_v1";
   try{const c=JSON.parse(localStorage.getItem(CLE)||"null");if(c&&Date.now()-c.t<30*864e5)return c.d;}catch(e){}
+  const integ=await donneesIntegrees("routes_osm.json",CLE);if(integ)return integ;
   const b=[ZB[1],ZB[0],ZB[3],ZB[2]].join(",");
   const q=`[out:json][timeout:90];(way["highway"~"^(${Object.keys(LARGEUR_ROUTE).join("|")})$"](${b});way["amenity"="parking"](${b}););out tags geom;`;
   const eps=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter",
@@ -1754,7 +1761,7 @@ const HORSLIGNE=(function(){
     // d) fichiers déjà utilisés par la page (bibliothèque 3D, ses images et programmes) et l'application elle-même
     const vus=new Set(performance.getEntriesByType("resource").map(e=>e.name).filter(u=>/cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(u)));
     for(const u of ["./","index.html","manifest.webmanifest","sw.js","donnees/neige_20260227.png","donnees/neige_20260227.json",
-                    "donnees/icone-192.png","donnees/icone-180.png","donnees/icone-512.png"])vus.add(new URL(u,location.href).href);
+                    "donnees/icone-192.png","donnees/icone-180.png","donnees/icone-512.png","donnees/pistes_osm.json","donnees/routes_osm.json"])vus.add(new URL(u,location.href).href);
     for(const u of vus)taches.unshift({t:"url",u,local:u.startsWith(location.origin)});
     return taches;
   }
