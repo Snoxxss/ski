@@ -953,7 +953,7 @@ async function chargerRoutes(){
 }
 
 const CACHE_MODELE="ski4v-modele-v1";
-const MODELE_VERSION="r1"; // à changer à chaque modification du rendu « hiver modélisé »
+const MODELE_VERSION="r2"; // à changer à chaque modification du rendu « hiver modélisé »
 async function chargerModele(rect){
   const C=Cesium;
   try{
@@ -994,6 +994,62 @@ async function chargerModele(rect){
     const echant=(tab,lon,lat)=>{const fx=(lon-BB[0])/(BB[2]-BB[0])*W-0.5,fy=(BB[3]-lat)/(BB[3]-BB[1])*H-0.5;
       const i=Math.floor(fx),j=Math.floor(fy);if(i<0||j<0||i>=W-1||j>=H-1)return 0;const a=fx-i,b=fy-j,k=(j*W+i)*4;
       return ((tab[k]*(1-a)+tab[k+4]*a)*(1-b)+(tab[k+W*4]*(1-a)+tab[k+W*4+4]*a)*b)/255;};
+    // Recoloration d'une tuile (fonction autonome : tourne dans un fil de calcul séparé, ou ici en secours)
+    function teinter(p,route,piste,lonA,lonB,lats,loc,reg,W,H,BB,K){
+      const cl=v=>v<0?0:v>255?255:v;
+      const ech=(tab,lon,lat)=>{const fx=(lon-BB[0])/(BB[2]-BB[0])*W-0.5,fy=(BB[3]-lat)/(BB[3]-BB[1])*H-0.5;
+        const i=Math.floor(fx),j=Math.floor(fy);if(i<0||j<0||i>=W-1||j>=H-1)return 0;const a=fx-i,b=fy-j,k=j*W+i;
+        return ((tab[k]*(1-a)+tab[k+1]*a)*(1-b)+(tab[k+W]*(1-a)+tab[k+W+1]*a)*b)/255;};
+        for(let r=0;r<256;r++){const lat=lats[r];
+          for(let q=0;q<256;q++){const lon=lonA+(lonB-lonA)*(q+0.5)/256,k=(r*256+q)*4;
+            const R=p[k],G=p[k+1],B=p[k+2],L=0.299*R+0.587*G+0.114*B,exg=2*G-R-B;
+            const nl=ech(loc,lon,lat),nr=ech(reg,lon,lat);
+            // forêt / arbres : sombre et vert (ou très sombre = ombre de forêt)
+            let arbre=Math.min(1,Math.max(0,(exg-6)/22))*Math.min(1,Math.max(0,(125-L)/55));
+            // ombre de forêt : très sombre ET légèrement verte (les toits gris et les ombres de bâtiments ne comptent pas)
+            arbre=Math.max(arbre,Math.min(1,Math.max(0,(55-L)/25))*Math.min(1,Math.max(0,(exg+2)/10))*0.8);
+            const rte=route?route[k+3]/255:0;                    // 1 = route dégagée
+            const pst=piste?piste[k+3]/255*(1-rte):0;            // 1 = piste damée
+            arbre*=(1-pst);                                      // les pistes traversent la forêt
+            const sol=Math.max(pst,Math.min(1,Math.max(nl,nr)*K.NEIGE_PLUS)*(1-arbre)*(1-rte)); // part de neige au sol
+            const poudre=Math.min(1,nr*K.NEIGE_PLUS)*K.NEIGE_ARBRES*arbre;           // neige sur les arbres
+            // teinte d'hiver hors neige : végétation moins verte, un peu brune
+            let r0=R,g0=G,b0=B;
+            if(exg>0){const k2=Math.min(1,exg/60)*0.55;g0=G-exg*0.45*k2/0.55*0.55;r0=R+exg*0.08;b0=B+exg*0.05;}
+            // couleur de la neige : ombrage de la photo, versants à l'ombre plus bleutés
+            const lum=Math.pow(L/255,0.75),br=K.CONTRASTE_BAS+(1.06-K.CONTRASTE_BAS)*lum;
+            const sR=250*br*(0.97-0.05*(1-lum)),sG=252*br*(0.985-0.02*(1-lum)),sB=255*Math.min(1.04,br*1.03);
+            if(rte>0){ // route : asphalte d'hiver, gris et un peu mouillé
+              const gris=L*0.82;r0=r0*(1-rte)+(gris*0.97)*rte;g0=g0*(1-rte)+(gris*0.99)*rte;b0=b0*(1-rte)+(gris*1.03)*rte;}
+            if(arbre>0){const f=1-0.18*arbre;r0*=f;g0*=f;b0*=f;}
+            // neige damée : blanche, lisse (presque sans texture de la photo)
+            const dm=0.92+0.08*lum,sR2=sR*(1-pst)+252*dm*pst,sG2=sG*(1-pst)+253*dm*pst,sB2=sB*(1-pst)+255*dm*pst;
+            let oR=r0*(1-sol)+sR2*sol,oG=g0*(1-sol)+sG2*sol,oB=b0*(1-sol)+sB2*sol;
+            oR=oR*(1-poudre)+235*poudre;oG=oG*(1-poudre)+240*poudre;oB=oB*(1-poudre)+248*poudre;
+            p[k]=cl(oR);p[k+1]=cl(oG);p[k+2]=cl(oB);}}
+      return p;
+    }
+    // neige sur un seul canal (moins de mémoire, envoi rapide aux fils de calcul)
+    const loc1=new Uint8Array(W*H),reg1=new Uint8Array(W*H);for(let i=0;i<W*H;i++){loc1[i]=loc[i*4];reg1[i]=reg[i*4];}
+    const K={NEIGE_PLUS,NEIGE_ARBRES,CONTRASTE_BAS};
+    let fils=[],attente=new Map(),numero=0,tour=0;
+    try{
+      const src=`const teinter=${teinter.toString()};let D;
+        onmessage=e=>{const m=e.data;if(m.init){D=m;return;}
+          const p=teinter(m.p,m.route,m.piste,m.lonA,m.lonB,m.lats,D.loc,D.reg,D.W,D.H,D.BB,D.K);postMessage({id:m.id,p},[p.buffer]);};`;
+      const url=URL.createObjectURL(new Blob([src],{type:"text/javascript"}));
+      const nb=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1));
+      for(let i=0;i<nb;i++){const w=new Worker(url);
+        w.onmessage=e=>{const f=attente.get(e.data.id);if(f){attente.delete(e.data.id);f.ok(e.data.p);}};
+        w.onerror=e=>{console.warn("fil de calcul",e);};
+        w.postMessage({init:1,loc:loc1,reg:reg1,W,H,BB,K});fils.push(w);}
+    }catch(e){console.warn("Fils de calcul indisponibles : calcul sur le fil principal",e);fils=[];}
+    const teinterAsync=(p,route,piste,lonA,lonB,lats)=>{
+      if(!fils.length)return Promise.resolve(teinter(p,route,piste,lonA,lonB,lats,loc1,reg1,W,H,BB,K));
+      return new Promise((ok,ko)=>{const id=++numero;attente.set(id,{ok,ko});
+        const tr=[p.buffer];if(route)tr.push(route.buffer);if(piste)tr.push(piste.buffer);
+        fils[tour++%fils.length].postMessage({id,p,route,piste,lonA,lonB,lats},tr);});
+    };
     const URL_ETE="https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/";
     const prov=new C.UrlTemplateImageryProvider({url:URL_ETE+"{z}/{x}/{y}.jpeg",tilingScheme:new C.WebMercatorTilingScheme(),
       maximumLevel:19,rectangle:rect,credit:"Photo © swisstopo SWISSIMAGE, neige : Sentinel-2 du 27.02.2026 (modélisation)"});
@@ -1034,34 +1090,8 @@ async function chargerModele(rect){
           for(const r of pt){m.beginPath();r.g.forEach((p,i)=>i?m.lineTo(px(p[0]),py(p[1])):m.moveTo(px(p[0]),py(p[1])));m.stroke();}
           piste=m.getImageData(0,0,256,256).data;
         }
-        for(let r=0;r<256;r++){const lat=lats[r];
-          for(let q=0;q<256;q++){const lon=lonA+(lonB-lonA)*(q+0.5)/256,k=(r*256+q)*4;
-            const R=p[k],G=p[k+1],B=p[k+2],L=0.299*R+0.587*G+0.114*B,exg=2*G-R-B;
-            const nl=echant(loc,lon,lat),nr=echant(reg,lon,lat);
-            // forêt / arbres : sombre et vert (ou très sombre = ombre de forêt)
-            let arbre=Math.min(1,Math.max(0,(exg-6)/22))*Math.min(1,Math.max(0,(125-L)/55));
-            // ombre de forêt : très sombre ET légèrement verte (les toits gris et les ombres de bâtiments ne comptent pas)
-            arbre=Math.max(arbre,Math.min(1,Math.max(0,(55-L)/25))*Math.min(1,Math.max(0,(exg+2)/10))*0.8);
-            const rte=route?route[k+3]/255:0;                    // 1 = route dégagée
-            const pst=piste?piste[k+3]/255*(1-rte):0;            // 1 = piste damée
-            arbre*=(1-pst);                                      // les pistes traversent la forêt
-            const sol=Math.max(pst,Math.min(1,Math.max(nl,nr)*NEIGE_PLUS)*(1-arbre)*(1-rte)); // part de neige au sol
-            const poudre=Math.min(1,nr*NEIGE_PLUS)*NEIGE_ARBRES*arbre;           // neige sur les arbres
-            // teinte d'hiver hors neige : végétation moins verte, un peu brune
-            let r0=R,g0=G,b0=B;
-            if(exg>0){const k2=Math.min(1,exg/60)*0.55;g0=G-exg*0.45*k2/0.55*0.55;r0=R+exg*0.08;b0=B+exg*0.05;}
-            // couleur de la neige : ombrage de la photo, versants à l'ombre plus bleutés
-            const lum=Math.pow(L/255,0.75),br=CONTRASTE_BAS+(1.06-CONTRASTE_BAS)*lum;
-            const sR=250*br*(0.97-0.05*(1-lum)),sG=252*br*(0.985-0.02*(1-lum)),sB=255*Math.min(1.04,br*1.03);
-            if(rte>0){ // route : asphalte d'hiver, gris et un peu mouillé
-              const gris=L*0.82;r0=r0*(1-rte)+(gris*0.97)*rte;g0=g0*(1-rte)+(gris*0.99)*rte;b0=b0*(1-rte)+(gris*1.03)*rte;}
-            if(arbre>0){const f=1-0.18*arbre;r0*=f;g0*=f;b0*=f;}
-            // neige damée : blanche, lisse (presque sans texture de la photo)
-            const dm=0.92+0.08*lum,sR2=sR*(1-pst)+252*dm*pst,sG2=sG*(1-pst)+253*dm*pst,sB2=sB*(1-pst)+255*dm*pst;
-            let oR=r0*(1-sol)+sR2*sol,oG=g0*(1-sol)+sG2*sol,oB=b0*(1-sol)+sB2*sol;
-            oR=oR*(1-poudre)+235*poudre;oG=oG*(1-poudre)+240*poudre;oB=oB*(1-poudre)+248*poudre;
-            p[k]=cl(oR);p[k+1]=cl(oG);p[k+2]=cl(oB);}}
-        t.putImageData(d,0,0);ok(c);};
+        teinterAsync(p,route,piste,lonA,lonB,lats).then(res=>{
+          t.putImageData(new ImageData(new Uint8ClampedArray(res.buffer),256,256),0,0);ok(c);}).catch(ko);};
       ph.src=URL_ETE+z+"/"+x+"/"+y+".jpeg?ski4v=calcul";});
     // Mémoire des images d'hiver déjà calculées : le calcul pixel par pixel n'est fait qu'une fois par tuile.
     // La clé change si le rendu (MODELE_VERSION) ou les pistes changent, pour ne jamais montrer une vieille image.
@@ -1169,7 +1199,17 @@ async function initReal(c){
       const rendre=()=>{sc.requestRender();setTimeout(()=>sc.requestRender(),400);};
       for(const ev of ["click","change","input","touchend"])document.addEventListener(ev,rendre,{passive:true});
       viewerR.selectedEntityChanged.addEventListener(rendre);
+      // allègements téléphone : moins de pixels et de détail, pas de ciel étoilé, de soleil ni de lune dessinés
+      viewerR.resolutionScale=0.8;sc.globe.maximumScreenSpaceError=4;
+      sc.skyBox.show=false;sc.sun.show=false;sc.moon.show=false;
+      sc.postProcessStages.fxaa.enabled=false;sc.globe.showGroundAtmosphere=false;
     }
+    // Rien n'est dessiné hors du domaine skiable (gros gain de fluidité) ; recalé sur les pistes une fois chargées
+    sc.globe.cartographicLimitRectangle=C.Rectangle.fromDegrees(ZB[0],ZB[1],ZB[2],ZB[3]);
+    sc.globe.showSkirts=true;
+    sc.backgroundColor=C.Color.fromCssColorString("#dfe8f1");sc.skyBox.show=false; // fond clair uni (pas d'étoiles) autour du domaine
+    sc.screenSpaceCameraController.maximumZoomDistance=30000; // pas de vue de toute la Suisse
+    if(new URLSearchParams(location.search).has("fps"))sc.debugShowFramesPerSecond=true; // mesure : ?fps
     // Éclairage fixé en fin de matinée (sinon Cesium utilise l'heure réelle et la nuit assombrit les bâtiments)
     viewerR.clock.currentTime=C.JulianDate.fromIso8601(DATE_HIVER+"T10:30:00Z");
     viewerR.clock.shouldAnimate=false;
@@ -1237,7 +1277,14 @@ function basesReal(){
   }
 }
 
+function limiterAuDomaine(){ // zone dessinée = pistes et remontées + ~2 km de marge
+  if(!donnees3d||!viewerR)return;let w=180,so=90,e=-180,n=-90;
+  for(const f of [...donnees3d.pistes.features,...donnees3d.lifts.features])for(const [lo,la] of f.geometry.coordinates){
+    if(lo<w)w=lo;if(lo>e)e=lo;if(la<so)so=la;if(la>n)n=la;}
+  if(w<e)viewerR.scene.globe.cartographicLimitRectangle=Cesium.Rectangle.fromDegrees(w-0.03,so-0.02,e+0.03,n+0.02);
+}
 function donneesReal(){
+  limiterAuDomaine();
   if(entR.pistes.length)return;
   const C=Cesium,E=viewerR.entities;
   E.suspendEvents();
