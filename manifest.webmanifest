@@ -1,0 +1,17 @@
+{
+  "name": "Ski Verbier 4 Vallées",
+  "short_name": "Ski 4V",
+  "description": "Carte 3D du domaine Verbier 4 Vallées avec ma position GPS",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f3b5c",
+  "theme_color": "#1f3b5c",
+  "icons": [
+    { "src": "donnees/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "donnees/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "donnees/icone-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

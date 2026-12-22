@@ -1,0 +1,1 @@
+{"bbox":[7.1,46.02,7.44,46.24],"W":2600,"H":2440,"date":"2026-02-27","source":"Sentinel-2 L2A S2B_32TLS_20260227, NDSI (B03/B11)","regle":"p=smoothstep(0.25,0.55,NDSI)*smoothstep(0.03,0.09,B03)"}

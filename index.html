@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Domaine skiable – Verbier 4 Vallées</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f3b5c">
+<link rel="icon" href="donnees/icone-192.png">
+<link rel="apple-touch-icon" href="donnees/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ski 4V">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  *{box-sizing:border-box}
+  :root{--fond:#ffffff;--txt:#1f2633;--doux:#6b7280;--ligne:#e5e7eb;--accent:#1f3b5c;--survol:#f3f4f6;
+        --ombre:0 2px 10px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.05);--r:10px}
+  html,body{margin:0;height:100%;font:13px/1.4 system-ui,"Segoe UI",Arial,sans-serif;color:var(--txt);overflow:hidden}
+  button,input,select{font:inherit;color:inherit}
+  #wrap{position:fixed;inset:0}
+  #map,#map3d,#mapReal{position:absolute;inset:0}
+  #map{background:#eef2f6}
+  #map3d,#mapReal{display:none}
+  #neige{position:fixed;inset:0;pointer-events:none;z-index:1000}
+  .ui{position:fixed;z-index:1100}
+  .carte{background:var(--fond);border-radius:var(--r);box-shadow:var(--ombre)}
+
+  /* En-tête : titre + domaines */
+  #entete{top:12px;left:12px;padding:10px 12px;max-width:calc(100vw - 330px)}
+  #entete h1{margin:0 0 8px;font-size:14px;font-weight:650;letter-spacing:.01em;color:var(--accent)}
+  #domains{display:flex;flex-wrap:wrap;gap:6px}
+  .dom{display:flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--ligne);border-radius:999px;background:#fff;cursor:pointer;white-space:nowrap}
+  .dom:hover{background:var(--survol)}
+  .dom .pt{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+  .dom.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);font-weight:600}
+  .dom.raz{color:var(--doux);border-style:dashed}
+
+  /* Choix du mode */
+  #modes{top:12px;left:50%;transform:translateX(-50%);display:flex;padding:3px;gap:2px}
+  #modes button{border:0;background:none;padding:6px 14px;border-radius:7px;cursor:pointer;color:var(--doux);font-weight:500}
+  #modes button:hover{background:var(--survol);color:var(--txt)}
+  #modes button.on{background:var(--accent);color:#fff}
+
+  /* Barre d'outils à droite */
+  #outils{top:12px;right:12px;display:flex;flex-direction:column;gap:6px;z-index:1150} /* menus au-dessus du panneau GPS */
+  .outil{position:relative}
+  .outil>button{width:38px;height:38px;border:0;border-radius:var(--r);background:#fff;box-shadow:var(--ombre);cursor:pointer;display:grid;place-items:center}
+  .outil>button:hover,.outil.ouvert>button{background:var(--accent);color:#fff}
+  .outil>button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .outil>button[data-bulle]:hover::after{content:attr(data-bulle);position:absolute;right:46px;top:50%;transform:translateY(-50%);
+     background:#111827;color:#fff;padding:3px 8px;border-radius:5px;font-size:12px;white-space:nowrap;pointer-events:none}
+  .outil.ouvert>button::after{display:none}
+  .menu{display:none;position:absolute;right:46px;top:0;width:280px;padding:6px 0}
+  .outil.ouvert .menu{display:block}
+  .menu h3{margin:0;padding:8px 14px 4px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--doux)}
+  .menu .sep{height:1px;background:var(--ligne);margin:6px 0}
+  .ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 14px;cursor:pointer}
+  .ligne:hover{background:var(--survol)}
+  .ligne small{display:block;color:var(--doux);font-size:11.5px}
+  .bloc{padding:6px 14px 8px}
+  .bloc label{display:block;margin-bottom:5px}
+  .bloc select{width:100%;padding:6px 8px;border:1px solid var(--ligne);border-radius:7px;background:#fff}
+  .bloc .val{float:right;color:var(--doux)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  input[type=radio]{accent-color:var(--accent);margin:0 8px 0 0}
+  /* interrupteurs */
+  .inter{appearance:none;flex:none;width:32px;height:18px;border-radius:999px;background:#d1d5db;position:relative;cursor:pointer;transition:background .15s;margin:0}
+  .inter::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .inter:checked{background:var(--accent)}
+  .inter:checked::after{left:16px}
+  .rien{padding:6px 14px 8px;color:var(--doux);font-size:12px}
+
+  /* Panneau des pistes */
+  #tiroir{top:12px;left:12px;bottom:12px;width:300px;display:flex;flex-direction:column;transform:translateX(calc(-100% - 20px));transition:transform .2s ease}
+  #tiroir.ouvert{transform:none;z-index:1160}
+  body.tiroir #entete{left:324px;max-width:calc(100vw - 640px)}
+  #tiroir header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px}
+  #tiroir header b{font-size:14px}
+  #tiroir header button{border:0;background:none;cursor:pointer;font-size:18px;color:var(--doux);line-height:1}
+  #search{margin:0 14px 8px;padding:7px 10px;border:1px solid var(--ligne);border-radius:7px;background:#f9fafb}
+  #search:focus{outline:2px solid var(--accent);outline-offset:-1px;background:#fff}
+  #list{flex:1;overflow:auto;padding:0 6px 10px}
+  .grp{margin:12px 8px 4px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);display:flex;align-items:center;gap:7px}
+  .sw{width:16px;height:4px;border-radius:2px;display:inline-block}
+  .it{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer}
+  .it:hover{background:var(--survol)}
+  .it small{color:var(--doux);white-space:nowrap}
+
+  /* Position GPS */
+  #gpsInfo{left:50%;bottom:16px;transform:translateX(-50%);padding:9px 12px;min-width:280px;max-width:min(520px,calc(100vw - 24px))}
+  .gps-l1{display:flex;align-items:center;gap:8px}
+  .gps-l1 span{flex:1;font-weight:600}
+  .gps-l1 button{border:1px solid var(--ligne);background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer}
+  .gps-l1 button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+  #gpsStop{width:28px;padding:4px 0!important;font-size:15px;line-height:1}
+  .gps-l2{color:var(--doux);margin-top:3px;font-size:12.5px}
+  .gps-l2 b{color:var(--txt);font-weight:600}
+  #oGps.actif>button{background:#2563eb;color:#fff}
+  .gps-pt{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 6px rgba(37,99,235,.25)}
+  body.gps-on #status{bottom:96px}
+
+  .hl-btn{width:100%;padding:9px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+  .hl-btn.pause{background:#6b7280}
+  .hl-aide{display:block;color:var(--doux);font-size:11.5px;margin-top:5px}
+  .hl-barre{height:6px;border-radius:3px;background:#e5e7eb;margin-top:8px;overflow:hidden}
+  .hl-barre i{display:block;height:100%;width:0;background:#2563eb;transition:width .3s}
+  #hlTxt{display:block;color:var(--doux);margin-top:4px}
+
+  /* Message d'état */
+  #status{position:fixed;z-index:1100;left:50%;bottom:28px;transform:translateX(-50%);background:#111827;color:#fff;padding:7px 14px;border-radius:999px;
+          font-size:12.5px;box-shadow:var(--ombre);transition:opacity .4s;max-width:80vw}
+  #status.cache{opacity:0;pointer-events:none}
+  #status button{margin-left:8px}
+  #status .err,#status.err{color:#fca5a5}
+
+  /* ---------- Téléphone ---------- */
+  @media (max-width:760px),(pointer:coarse) and (max-width:1024px){
+    html,body{font-size:14px}
+    #entete{top:calc(8px + env(safe-area-inset-top));left:8px;right:60px;max-width:none;padding:7px 8px}
+    #entete h1{display:none}
+    #domains{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    #domains::-webkit-scrollbar{display:none}
+    .dom{padding:7px 12px}
+    body.tiroir #entete{left:8px;max-width:none}
+    #modes{top:calc(62px + env(safe-area-inset-top));left:8px;transform:none}
+    #modes button{padding:8px 13px}
+    #outils{top:calc(8px + env(safe-area-inset-top));right:8px;gap:8px}
+    .outil>button{width:44px;height:44px}
+    .outil>button[data-bulle]:hover::after{display:none}
+    .menu{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:72vh;overflow:auto;
+          border-radius:16px;padding:10px 0 14px;box-shadow:0 -4px 24px rgba(15,23,42,.25)}
+    .menu::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#d1d5db;margin:0 auto 6px}
+    .ligne{padding:11px 16px}
+    .inter{width:40px;height:22px}.inter::after{width:18px;height:18px}.inter:checked::after{left:20px}
+    #tiroir{top:auto;left:0;right:0;bottom:0;width:auto;height:68vh;border-radius:16px 16px 0 0;transform:translateY(calc(100% + 20px));
+            padding-bottom:env(safe-area-inset-bottom)}
+    #tiroir.ouvert{transform:none}
+    .it{padding:10px 8px}
+    #gpsInfo{left:8px;right:8px;transform:none;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;max-width:none}
+    .gps-l1 button{padding:7px 12px}
+    #gpsStop{width:34px}
+    body.gps-on #status{bottom:110px}
+    .leaflet-control-zoom,.maplibregl-ctrl-group{display:none}
+  }
+
+  /* Commandes des cartes */
+  .leaflet-control-zoom,.maplibregl-ctrl-group{border:0!important;box-shadow:var(--ombre)!important;border-radius:var(--r)!important;overflow:hidden}
+  .leaflet-bar a{border-bottom-color:var(--ligne)!important}
+  .leaflet-control-scale-line{border-radius:4px;background:rgba(255,255,255,.85)}
+  .maplibregl-popup-content{font-size:13px;line-height:1.4}
+  .base{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid #123a63;
+        box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:14px;width:28px;height:28px;cursor:pointer}
+  .base.moi{width:42px;height:42px;font-size:22px;background:#d7263d;border:3px solid #fff;box-shadow:0 0 0 3px #d7263d,0 2px 8px rgba(0,0,0,.5)}
+  .base-lbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;background:#d7263d;color:#fff;
+        font:600 12px system-ui,sans-serif;padding:2px 6px;border-radius:4px}
+  .leaflet-popup-content{font-size:13px;line-height:1.4}
+  .lbl-rm{background:rgba(20,20,20,.78);color:#fff;border:0;border-radius:4px;padding:1px 5px;font:600 11px system-ui,sans-serif;box-shadow:none}
+  .lbl-rm:before{display:none}
+  #map.peu-zoom .lbl-rm,#map.peu-zoom .zone-rm{display:none}
+  .num-rm{position:absolute;transform:translate(-50%,-50%);display:inline-block;white-space:nowrap;border:2px solid #fff}
+  .err{color:#b3261e}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="map"></div><div id="map3d"></div><div id="mapReal"></div></div>
+<canvas id="neige"></canvas>
+
+<header id="entete" class="ui carte">
+  <h1>Verbier 4 Vallées</h1>
+  <div id="domains"></div>
+</header>
+
+<nav id="modes" class="ui carte" aria-label="Mode d'affichage">
+  <button data-mode="2d" class="on">Carte</button>
+  <button data-mode="3d">3D</button>
+  <button data-mode="real">3D réaliste</button>
+</nav>
+
+<aside id="tiroir" class="ui carte">
+  <header><b>Pistes</b><button id="fermerTiroir" title="Fermer">×</button></header>
+  <input id="search" placeholder="Rechercher une piste…">
+  <div id="list"></div>
+</aside>
+
+<div id="outils" class="ui">
+  <div class="outil" id="oPistes">
+    <button data-bulle="Liste des pistes" aria-label="Liste des pistes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  </div>
+  <div class="outil">
+    <button data-bulle="Affichage" aria-label="Affichage"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+    <div class="menu carte">
+      <h3>Afficher</h3>
+      <label class="ligne">Remontées mécaniques<input type="checkbox" class="inter" id="lifts" checked></label>
+      <label class="ligne">Zones des domaines<input type="checkbox" class="inter" id="zones" checked></label>
+      <label class="ligne">Stations de départ<input type="checkbox" class="inter" id="bases" checked></label>
+      <label class="ligne"><span>Bâtiments 3D<small>3D réaliste : gares et bâtiments près des pistes</small></span><input type="checkbox" class="inter" id="bat3d" checked></label>
+      <div class="sep"></div>
+      <label class="ligne">Neige qui tombe<input type="checkbox" class="inter" id="flocons" checked></label>
+      <div class="sep"></div>
+      <h3>Hors-ligne</h3>
+      <div class="bloc" id="hlBloc">
+        <button id="hlGo" class="hl-btn">Télécharger le domaine (≈ 430 Mo)</button>
+        <small class="hl-aide">Une seule fois, en Wi-Fi, écran allumé. Ensuite la 3D réaliste marche sans réseau, même sur les pistes. Reprend là où il s'est arrêté.</small>
+        <div id="hlProg" hidden><div class="hl-barre"><i id="hlBarre"></i></div><small id="hlTxt"></small></div>
+      </div>
+      <div class="ligne" style="cursor:default"><span>Mémoire utilisée<small id="memTaille">…</small></span>
+        <button id="memVider" style="border:1px solid var(--ligne);background:#fff;border-radius:6px;padding:4px 9px;cursor:pointer">Vider</button></div>
+    </div>
+  </div>
+  <div class="outil">
+    <button data-bulle="Fond de carte" aria-label="Fond de carte"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg></button>
+    <div class="menu carte">
+      <div id="menuFond2d">
+        <h3>Fond – carte</h3>
+        <label class="ligne" style="justify-content:flex-start"><input type="radio" name="fond2d" value="hiver" checked>Hiver (swisstopo)</label>
+        <label class="ligne" style="justify-content:flex-start"><input type="radio" name="fond2d" value="ete">Été (swisstopo)</label>
+        <label class="ligne" style="justify-content:flex-start"><input type="radio" name="fond2d" value="sat">Satellite</label>
+      </div>
+      <div id="menuFond3d" style="display:none">
+        <h3>Relief – 3D</h3>
+        <div class="bloc"><label>Exagération du relief <span class="val">×<span id="reliefVal">1.3</span></span></label>
+          <input type="range" id="relief" min="1" max="3" step="0.1" value="1.3"></div>
+      </div>
+      <div id="menuFondReal" style="display:none">
+        <h3>Image du sol – 3D réaliste</h3>
+        <div class="bloc">
+          <select id="sol">
+            <option value="modele" selected>Hiver modélisé (neige du 27.02.2026)</option>
+            <option value="fusion">Fusion : neige réelle + détails</option>
+            <option value="hiver">Hiver réel (satellite, ~30 m)</option>
+            <option value="ete">Été (swisstopo)</option>
+          </select>
+        </div>
+        <div class="bloc" id="solDoseLbl"><label>Part de l'image d'hiver <span class="val"><span id="solDoseVal">60</span> %</span></label>
+          <input type="range" id="solDose" min="10" max="100" step="5" value="60"></div>
+      </div>
+    </div>
+  </div>
+  <div class="outil" id="oGps">
+    <button id="btnGps" data-bulle="Ma position (GPS)" aria-label="Ma position GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
+  </div>
+  <div class="outil">
+    <button id="maStation" data-bulle="Ma station : Le Châble" aria-label="Aller à ma station"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
+  </div>
+</div>
+
+<div id="gpsInfo" class="ui carte" hidden>
+  <div class="gps-l1"><span id="gpsEtat">Recherche du signal GPS…</span>
+    <button id="gpsSuivre" class="on" title="La carte suit ma position">Me suivre</button>
+    <button id="gpsStop" title="Arrêter le GPS">×</button></div>
+  <div class="gps-l2" id="gpsDetail"></div>
+</div>
+<div id="status">Chargement des pistes (OpenStreetMap)…</div>
+<!-- boutons de mode conservés (cachés) pour la logique existante -->
+<button id="btn3d" hidden></button><button id="btnReal" hidden></button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* ---------- Domaines : points d'ancrage approximatifs (lat, lon) ----------
+   Chaque piste est rattachée au domaine dont un point d'ancrage est le plus proche.
+   Modifie ces points si une piste est mal classée. */
+const DOMAINS = {
+  bruson:  { nom:"Bruson", couleur:"#e67e22",
+             ancres:[[46.066,7.186],[46.074,7.172],[46.082,7.162],[46.058,7.198]] },
+  tzoumaz: { nom:"La Tzoumaz – Savoleyres", couleur:"#27ae60",
+             ancres:[[46.144,7.240],[46.124,7.232],[46.134,7.252],[46.150,7.222],[46.138,7.215]] },
+  verbier: { nom:"Verbier – Mont-Fort", couleur:"#2980b9",
+             ancres:[[46.097,7.228],[46.090,7.218],[46.100,7.248],[46.106,7.268],[46.096,7.285],
+                     [46.084,7.310],[46.110,7.288],[46.119,7.300],[46.088,7.245]] },
+  vallees: { nom:"4 Vallées (Nendaz · Veysonnaz · Thyon)", couleur:"#8e44ad",
+             ancres:[[46.143,7.322],[46.156,7.302],[46.170,7.290],[46.186,7.308],[46.195,7.335],
+                     [46.182,7.360],[46.176,7.376],[46.130,7.335],[46.160,7.340]] }
+};
+/* ---------- Remontées : numéros officiels (plan des pistes Verbier 4 Vallées 2024-25) ---------- */
+const NUMEROS={
+  // Gentianes – Mont-Fort
+  "tortin - col des gentianes":1,"mont-fort":2,"jumbo":3,"gentianes":6,
+  // Verbier – Ruinettes / Verbier station
+  "châble - verbier":100,"médran 4 (barnes line)":101,"médran 2":102,"funispace":104,"mont-gelé":106,"mayentzet":107,
+  "attelas":112,"chaux-express (ruinettes – fontanet)":113,"chaux-express (fontanet – la chaux)":113,"chaux 2":114,"lac des vaux 1":116,"lac des vaux 2":118,
+  "tortin-chassoure":119,"moulins":300,"télécorde mayentzet":301,"rouge":302,"esserts":303,"tapis les esserts":304,"tapis du rouge":305,
+  // Savoleyres – La Tzoumaz
+  "tzoumaz":201,"les etablons":203,"taillay":204,"nord":205,"tournelle":207,"les planards – savoleyres":208,
+  // Bruson
+  "châble - mayens de bruson":500,"moay":501,"pasay":502,"grand-tsai":503,
+  // 4 Vallées (Nendaz, Siviez, Veysonnaz, Thyon)
+  "veysonnaz":11,"piste de l'ours":12,"bambino 1":13,"bambino 2":"13b","inalpe":15,"drus":16,"cheminée":17,"tsa":20,
+  "les chottes-la meina-greppon blanc":21,"les masses":30,"trabanta":31,"la matze":32,"joc":34,"petit vallon":35,"piccolo":36,
+  "theytaz 2":37,"muraz":38,"ethérolla":39,"tracouet":50,"alpage":54,"la dent":55,"jean-pierre":56,"prarion – tracouet":57,
+  "siviez":61,"combatseline":63,"greppon blanc 1":64,"greppon blanc 2":"64b","tortin":71,
+  "tyrolienne du mont-fort":"Mont 4"};
+const TYPE_FR={cable_car:"Téléphérique",gondola:"Télécabine",chair_lift:"Télésiège",mixed_lift:"Télémixte",
+  platter:"Téléski",["t-bar"]:"Téléski",["j-bar"]:"Téléski",drag_lift:"Téléski",rope_tow:"Fil-neige",
+  magic_carpet:"Tapis roulant",zip_line:"Tyrolienne",goods:"Monte-charge (matériel)"};
+/* Fiches vérifiées. Sources : plan des pistes officiel 2024-25, horaires officiels, skiresort.info,
+   bergbahnen.org, remontees-mecaniques.net. altDe/altA : altitudes officielles quand elles sont connues. */
+const INFOS={
+  // --- Bruson ---
+  500:{de:"Le Châble",a:"Mayens de Bruson",altDe:826,altA:1649,type:"Télécabine 8 places",annee:2013,constr:"Garaventa",long:2435},
+  501:{de:"Mayens de Bruson (La Côt)",a:"Moay – départ du télésiège Pasay",altDe:1549,altA:1731,type:"Téléski 1 place",annee:2009,constr:"Garaventa",long:487},
+  502:{de:"Moay",a:"La Pasay",altDe:1614,altA:2159,type:"Télésiège débrayable 6 places",annee:2022,constr:"Bartholet",long:1486},
+  503:{de:"Grand-Tsai (départ)",a:"Sommet du Grand-Tsai",altDe:2031,altA:2232,type:"Téléski 1 place",annee:2020,constr:"Garaventa"},
+  // --- Gentianes – Mont-Fort ---
+  1:{de:"Tortin",a:"Col des Gentianes",type:"Téléphérique 115 places",annee:1981,constr:"Garaventa",long:3328},
+  2:{de:"Col des Gentianes",a:"Mont-Fort",type:"Téléphérique 45 places",annee:1983,constr:"Garaventa",long:1425},
+  3:{de:"La Chaux",a:"Col des Gentianes",type:"Téléphérique 150 places",annee:1986,constr:"Garaventa",long:2505},
+  6:{type:"Téléski",annee:2007,constr:"Doppelmayr",long:412},
+  "Mont 4":{de:"Mont-Fort",a:"Col des Gentianes",altDe:3285,altA:2900,type:"Tyrolienne (Mont4 Zipline)",long:1415},
+  // --- Verbier ---
+  100:{de:"Le Châble",a:"Verbier (Médran)",altDe:826,altA:1531,type:"Télécabine 4 places",annee:2001,constr:"Garaventa",long:2336},
+  101:{de:"Verbier (Médran)",a:"Croix des Ruinettes",type:"Télécabine 10 places « Barnes Line »",annee:2021,constr:"Garaventa",long:1431},
+  102:{de:"Verbier (Médran)",a:"Croix des Ruinettes",type:"Télécabine 4 places",annee:2001,constr:"Garaventa",long:1650},
+  104:{de:"Croix des Ruinettes",a:"Les Attelas",type:"Funitel 30 places",annee:1994,constr:"Garaventa",long:1561},
+  106:{de:"Les Attelas",a:"Mont Gelé",type:"Téléphérique 45 places",annee:2017,constr:"Garaventa",long:871},
+  107:{de:"Le Mayentzet",a:"Combe à Médran",type:"Télésiège 6 places à bulle",annee:2011,constr:"Doppelmayr",long:1480},
+  112:{de:"Combe à Médran",a:"Tête des Vaux (Les Attelas)",type:"Télésiège 6 places à bulle",annee:2006,constr:"Doppelmayr",long:1510},
+  113:{de:"Croix des Ruinettes",a:"La Chaux (gare intermédiaire Fontanet)",type:"Télémixte (sièges 6 places + cabines 8 places)",annee:2005,constr:"Leitner",long:1826},
+  114:{de:"La Chaux",a:"Col Brunet",type:"Télésiège débrayable 6 places",annee:2016,constr:"Garaventa",long:1096},
+  116:{de:"Lac des Vaux",a:"Les Attelas",type:"Télésiège débrayable 4 places",annee:1999,constr:"Leitner",long:599},
+  118:{de:"Lac des Vaux",a:"Col de Chassoure",type:"Télésiège débrayable 6 places",annee:2025,constr:"Bartholet",long:735},
+  119:{de:"Tortin",a:"Col de Chassoure",type:"Télécabine 8 places",annee:1998,constr:"Garaventa",long:2268},
+  300:{type:"Téléski",annee:1992,constr:"Garaventa",long:318},
+  302:{type:"Téléski",annee:2004,constr:"Poma",long:700},
+  303:{type:"Téléski",annee:2020,constr:"Doppelmayr",long:393},
+  // --- Savoleyres – La Tzoumaz ---
+  201:{de:"La Tzoumaz",a:"Savoleyres",type:"Télécabine 8 places",annee:2007,constr:"Doppelmayr",long:2782},
+  203:{de:"Chablotays",a:"Les Etablons",type:"Télésiège fixe 2 places",annee:1996,constr:"Garaventa",long:1448},
+  204:{de:"Le Taillay",a:"Tête de Creusis",altDe:1890,altA:2245,type:"Télésiège débrayable 4 places",annee:1996,constr:"Garaventa",long:1413},
+  205:{type:"Télésiège débrayable 6 places",annee:2002,constr:"Leitner",long:1122},
+  207:{de:"Combe de la Tournelle",a:"Tête des Savoleyres",type:"Télésiège fixe 2 places",annee:1997,constr:"Garaventa",long:811},
+  208:{de:"Les Planards",a:"Savoleyres",type:"Télémixte (sièges 6 places + cabines 10 places)",annee:2025,constr:"Garaventa",long:1440},
+  "les esserts-les planards":{de:"Verbier (Les Esserts)",a:"Les Planards",type:"Télécabine 10 places",annee:2026,constr:"Garaventa",long:1265},
+  // --- 4 Vallées ---
+  11:{altDe:1350,altA:2120,type:"Télécabine 8 places",annee:2005,constr:"Doppelmayr",long:2700},
+  12:{type:"Télécabine 10 places « Mayens de l'Ours »",annee:2016,constr:"Garaventa",long:1988},
+  13:{type:"Téléski",annee:1997,constr:"Doppelmayr",long:160},"13b":{type:"Téléski",annee:1977,constr:"Von Roll",long:160},
+  15:{type:"Téléski",annee:2016,constr:"Garaventa",long:447},16:{type:"Téléski (T)",annee:1966,constr:"Bühler",long:550},
+  17:{type:"Téléski (T)",annee:1972,constr:"Bühler",long:1200},20:{type:"Téléski (T)",annee:1976,constr:"Von Roll",long:600},
+  21:{de:"Les Chottes",a:"Greppon Blanc (par La Meina)",type:"Télésiège 6 places à bulle",annee:2026,constr:"Bartholet",long:1630},
+  30:{type:"Télésiège débrayable 4 places",annee:2013,constr:"Doppelmayr",long:1190},31:{type:"Télésiège débrayable 4 places",annee:1995,constr:"Poma",long:1483},
+  32:{type:"Télémixte (sièges 6 places + cabines 10 places)",annee:2023,constr:"Bartholet",long:876},34:{type:"Téléski (T)",constr:"Städeli",long:1100},
+  35:{altDe:1848,altA:1915,type:"Téléski",annee:2023,constr:"Bartholet",long:316},36:{type:"Téléski",constr:"Garaventa",long:300},
+  37:{type:"Téléski",constr:"Städeli",long:1000},38:{type:"Téléski (T)",annee:2017,constr:"Doppelmayr",long:1009},
+  39:{type:"Télésiège débrayable 4 places",annee:2008,constr:"Doppelmayr",long:1636},
+  50:{de:"Haute-Nendaz",a:"Tracouet",type:"Télécabine 12 places",annee:1992,constr:"Von Roll",long:2293},
+  54:{type:"Téléski",annee:2009,constr:"Garaventa",long:1040},55:{type:"Téléski",annee:1967,constr:"Poma",long:410},
+  56:{altDe:2110,altA:2200,type:"Téléski",annee:1999,constr:"Doppelmayr",long:321},
+  57:{de:"Prarion",a:"Tracouet",type:"Télémixte (sièges 6 places + cabines 10 places)",annee:2024,constr:"Garaventa",long:1443},
+  61:{de:"Siviez",a:"Plan du Fou",altDe:1730,altA:2438,type:"Télécabine 8 places",annee:2013,constr:"Doppelmayr",long:1870},
+  63:{type:"Télésiège débrayable 4 places",annee:2005,constr:"Doppelmayr",long:1479},
+  64:{type:"Téléski",annee:1976,constr:"Leitner",long:1436},"64b":{type:"Téléski",annee:2002,constr:"Leitner",long:1323},
+  71:{de:"Siviez",a:"Tortin",type:"Télésiège 4 places à bulle",annee:1988,constr:"Von Roll",long:2570},
+  "prarion-plan-du-fou":{de:"Prarion",a:"Plan du Fou",type:"Télécabine 8 places",annee:2019,constr:"Doppelmayr",long:1610},
+  "l'aviation":{type:"Téléski",annee:2018,constr:"Doppelmayr",long:235},
+  "tapis de siviez":{type:"Tapis roulant",long:69},"tapis du lac":{type:"Tapis roulant (Tracouet)",long:136},"tapis thyon 2000":{type:"Tapis roulant",long:68}
+};
+
+/* Corrections des données OpenStreetMap (vérifiées) */
+const RENOMMER=[ // nom OSM -> nom officiel ; ou remontée sans nom repérée par son départ
+  {n:"Chaux-Express",nv:"Chaux-Express (Ruinettes – Fontanet)"},{n:"Chaux Express",nv:"Chaux-Express (Fontanet – La Chaux)"},
+  {n:"TMX Savoleyres",nv:"Les Planards – Savoleyres"},{n:"TSCD6/10 Prarion Telemixt",nv:"Prarion – Tracouet"},
+  {n:"Médran 4",nv:"Médran 4 (Barnes Line)"},{n:"The Siviez Magic Carpet",nv:"Tapis de Siviez"},
+  {t:"magic_carpet",lat:46.1601,lon:7.2825,nv:"Tapis du Lac"},{t:"magic_carpet",lat:46.1818,lon:7.3673,nv:"Tapis Thyon 2000"},
+  {t:"magic_carpet",lat:46.1049,lon:7.2326,nv:"Tapis Les Esserts"},{t:"magic_carpet",lat:46.1005,lon:7.2309,nv:"Tapis du Rouge"},
+  {t:"rope_tow",lat:46.0995,lon:7.2414,nv:"Télécorde Mayentzet"}
+];
+const RETIREES=[ // non affichées
+  {n:"Savoleyres",t:"gondola",raison:"ancienne télécabine Verbier–Savoleyres, remplacée en 2025-2026 par Les Esserts–Les Planards et Les Planards–Savoleyres"},
+  {n:"Meina",raison:"remplacé en 2026 par le télésiège Les Chottes–La Meina–Greppon Blanc"},
+  {n:"La Combyre",raison:"absent du plan officiel et des listes actuelles"},
+  {n:"Tournelle",t:"platter",raison:"téléski absent du plan officiel et des listes actuelles"},
+  {n:"Téléphérique Riddes - Isérables",raison:"transport public hors domaine skiable"},
+  {n:"Téléski de Lourtier",raison:"petite station séparée, hors domaine Verbier 4 Vallées"},
+  {t:"cable_car",lat:46.0615,lon:7.25,raison:"téléphérique sans nom hors domaine (Val de Bagnes)"},
+  {t:"goods",raison:"monte-charge à matériel"}
+];
+const DOMAINE_FORCE_RM={ // classement par domaine des remontées (secteurs officiels)
+  "Les Esserts-Les Planards":"tzoumaz","Les Planards – Savoleyres":"tzoumaz","Tortin":"vallees"};
+const pres=(e,o)=>{if(o.lat===undefined)return true;const a=e.g[0],b=e.g[e.g.length-1];
+  return Math.min(km(a,[o.lat,o.lon]),km(b,[o.lat,o.lon]))<0.04;};
+function corrigerRemontees(data){
+  return data.filter(e=>{
+    if(!e.lift)return true;
+    return !RETIREES.some(r=>(r.n===undefined||r.n===e.n)&&(r.t===undefined||r.t===e.d)&&pres(e,r));
+  }).map(e=>{
+    if(!e.lift)return e;
+    const r=RENOMMER.find(r=>(r.n!==undefined?r.n===e.n:(!e.n||e.n==="Remontée"))&&(r.t===undefined||r.t===e.d)&&pres(e,r));
+    return r?Object.assign({},e,{n:r.nv}):e;
+  });
+}
+const numero=n=>n?NUMEROS[n.toLowerCase().trim()]:undefined;
+function ficheRemontee(n,t,dn){ // texte HTML de la fiche d'une remontée
+  const num=numero(n),i=INFOS[num]||INFOS[(n||"").toLowerCase().trim()];
+  let h=`<b>${esc(libelle(n,t))}</b><br>${esc(i?i.type:(TYPE_FR[t]||t))}<br>Domaine : ${esc(dn)}`;
+  if(i){
+    if(i.de)h+=`<br><b>De</b> ${esc(i.de)}${i.altDe?` (${i.altDe} m)`:""} <b>→</b> ${esc(i.a)}${i.altA?` (${i.altA} m)`:""}`;
+    if(i.altDe&&i.altA)h+=`<br>Dénivelé : ${Math.abs(i.altA-i.altDe)} m`;
+    if(i.long)h+=`<br>Longueur : ${i.long} m`;
+    if(i.annee||i.constr)h+=`<br>`+(i.annee?`Construite en ${i.annee}`:"Constructeur")+(i.constr?` (${esc(i.constr)})`:"");
+  }
+  return h;
+}
+function libelle(n,t){ // « 112 · Attelas », ou le type si la remontée n'a pas de nom
+  if(!n||n==="Remontée")return TYPE_FR[t]||"Remontée";
+  const num=NUMEROS[n.toLowerCase().trim()];
+  return (num!==undefined?num+" · ":"")+n;
+}
+
+const DIFF = {
+  novice:{t:"Débutant",c:"#27ae60"}, easy:{t:"Facile (bleue)",c:"#1e6fd9"},
+  intermediate:{t:"Moyenne (rouge)",c:"#e3262b"}, advanced:{t:"Difficile (noire)",c:"#111111"},
+  expert:{t:"Expert",c:"#111111"}, freeride:{t:"Itinéraire / freeride",c:"#f39c12"},
+  extreme:{t:"Extrême",c:"#f39c12"}, inconnu:{t:"Non classée",c:"#7f8c8d"}
+};
+const ORDRE = ["novice","easy","intermediate","advanced","expert","freeride","extreme","inconnu"];
+const BBOX = [46.03,7.12,46.23,7.42]; // sud, ouest, nord, est
+/* Corrections manuelles du classement par domaine (vérifiées) */
+const DOMAINE_FORCE = { // pistes (les remontées sont dans DOMAINE_FORCE_RM)
+  "Itinéraire Le Châble":"bruson",   // itinéraire balisé de Bruson qui descend jusqu'au Châble
+  "Itinéraire Bruson":"bruson",
+  "Plan du Fou - Siviez":"vallees","Tortin - Siviez":"vallees",          // secteur Nendaz-Siviez
+  "Piste Les Planards":"tzoumaz","Route des Planards":"tzoumaz",          // secteur Savoleyres
+  "Les Esserts":"verbier",                                                // Verbier station
+  "Vallon d'Arbi":"verbier","Vallon d'Arbi/Col des Mines":"verbier",
+  "Vallon d'Arbi/Col des Mines (sometimes, rarely groomed, only this upper part)":"verbier"
+};
+const PISTES_RETIREES=/abandonn|ancienne/i; // pistes abandonnées ou anciennes (données OSM)
+// Tracés OSM qui ne sont pas des pistes du domaine : ski de randonnée Rosablanche → lac de Cleuson → Siviez
+// (OSM 55151514 et 446319329, marqués « backcountry », sans nom ; source : itinéraires de randonnée Rosablanche)
+const HORS_DOMAINE_IDS=new Set([55151514,446319329]);
+const horsDomaine=e=>HORS_DOMAINE_IDS.has(e.id)||(e.gr==="backcountry"&&!e.n); // hors-piste sans nom = randonnée
+/* Branches d'itinéraire qui finissent sans remontée pour revenir : affichées en pointillés + avertissement.
+   La branche commence là où part l'autre itinéraire (embranchement). */
+const CULS_DE_SAC = [
+  {piste:"Itinéraire Bruson", apres:"Itinéraire Le Châble",
+   texte:"⚠ Village de Bruson – pas de remontée, retour par la route"}
+];
+const MAX_KM = 5;                      // au-delà, la piste n'appartient à aucun domaine
+const CACHE_KEY = "ski4v_cache_v1", CACHE_JOURS = 30;
+
+/* ---------- Carte ---------- */
+/* Zone affichée : uniquement le domaine (on ne peut pas sortir de ce cadre) */
+const ZONE = L.latLngBounds([46.02,7.10],[46.24,7.44]);
+const swiss = layer => L.tileLayer(
+  `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.jpeg`,
+  {maxZoom:18,maxNativeZoom:18,bounds:ZONE,attribution:'© <a href="https://www.swisstopo.admin.ch">swisstopo</a>'});
+const hiver = swiss("ch.swisstopo.pixelkarte-farbe-winter");   // Carte nationale – représentation hiver
+const ete   = swiss("ch.swisstopo.pixelkarte-farbe");          // Carte nationale – été
+const sat   = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+              {maxZoom:18,bounds:ZONE,attribution:"© Esri"});
+const map = L.map("map",{layers:[hiver],maxBounds:ZONE,maxBoundsViscosity:1,zoomControl:false});
+L.control.zoom({position:"bottomright"}).addTo(map);
+map.fitBounds(ZONE);
+map.setMinZoom(map.getBoundsZoom(ZONE,true));
+window.addEventListener("resize",()=>map.setMinZoom(map.getBoundsZoom(ZONE,true)));
+
+L.control.scale({imperial:false}).addTo(map);
+const majEtiquettes=()=>document.getElementById("map").classList.toggle("peu-zoom",map.getZoom()<14);
+map.on("zoomend",majEtiquettes);
+
+const zoneLayer = L.layerGroup().addTo(map);
+const liftLayer = L.layerGroup().addTo(map);
+const contourLayer = L.layerGroup().addTo(map); // contours couleur domaine, sous les pistes
+const pisteLayer = L.layerGroup().addTo(map);
+
+let pistes = [], lifts = [], zones = {}, sel = new Set(); // domaines sélectionnés (vide = tout)
+
+/* ---------- Outils ---------- */
+try{performance.setResourceTimingBufferSize(5000);}catch(e){} // liste des fichiers utilisés (pour le hors-ligne)
+// Téléphone / tablette : écran tactile ou petit écran -> 3D allégée, économie de batterie
+const MOBILE=matchMedia("(pointer:coarse)").matches||innerWidth<760;
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function km(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,
+  x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function longueur(g){let s=0;for(let i=1;i<g.length;i++)s+=km(g[i-1],g[i]);return s;}
+function classer(g){
+  let la=0,lo=0;g.forEach(p=>{la+=p[0];lo+=p[1]});const c=[la/g.length,lo/g.length];
+  let best=null,bd=Infinity;
+  for(const k in DOMAINS)for(const a of DOMAINS[k].ancres){const d=km(c,a);if(d<bd){bd=d;best=k;}}
+  return bd<=MAX_KM?best:null;
+}
+function enveloppe(pts){ // enveloppe convexe (monotone chain)
+  const p=pts.map(x=>[x[1],x[0]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  if(p.length<3)return pts;
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+  return lo.slice(0,-1).concat(up.slice(0,-1)).map(x=>[x[1],x[0]]);
+}
+
+/* ---------- Données OpenStreetMap (Overpass) ---------- */
+async function charger(){
+  let ancien=null;
+  try{
+    const c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");
+    if(c&&Date.now()-c.t<CACHE_JOURS*864e5)return c.d;
+    if(c)ancien=c.d; // copie périmée : servira si les serveurs ne répondent pas
+  }catch(e){}
+  const b=BBOX.join(",");
+  const q=`[out:json][timeout:90];(way["piste:type"="downhill"](${b});way["aerialway"](${b}););out tags geom;`;
+  const eps=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter",
+             "https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+  // On interroge tous les serveurs en même temps et on garde le premier qui répond correctement
+  const ctrl=eps.map(()=>new AbortController());
+  const essai=(ep,i)=>(async()=>{
+      const t=setTimeout(()=>ctrl[i].abort(),60000);
+      const r=await fetch(ep,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctrl[i].signal,
+        headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      clearTimeout(t);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      const j=await r.json();
+      if(!j.elements||!j.elements.length)throw new Error("réponse vide");
+      ctrl.forEach((c,k)=>{if(k!==i)c.abort();});
+      const d=j.elements.filter(e=>e.geometry&&e.geometry.length>1&&e.tags&&e.tags.area!=="yes").map(e=>{
+        const t=e.tags,lift=!!t.aerialway&&!t["piste:type"];
+        return {id:e.id,lift,
+          n:t["piste:name"]||t.name||(t["piste:ref"]?"Piste "+t["piste:ref"]:(t.ref?"N° "+t.ref:"")),
+          d:lift?t.aerialway:(t["piste:difficulty"]||"inconnu"),
+          gr:t["piste:grooming"],
+          g:e.geometry.map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5)])};
+      });
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),d}));}catch(e){}
+      return d;
+  })();
+  try{ return await Promise.any(eps.map(essai)); }
+  catch(e){
+    if(ancien)return ancien;
+    throw new Error("aucun serveur OpenStreetMap n'a répondu");
+  }
+}
+
+/* ---------- Construction ---------- */
+function decouperCulsDeSac(data){
+  const out=[];
+  for(const e of data){
+    const c=!e.lift&&CULS_DE_SAC.find(x=>x.piste===e.n);
+    const autre=c&&data.find(x=>x.n===c.apres);
+    if(!c||!autre){out.push(e);continue;}
+    const d0=autre.g[0];let j=-1,dm=1e9;
+    e.g.forEach((p,i)=>{const d=km(p,d0);if(d<dm){dm=d;j=i;}});
+    if(dm>0.05||j<=0||j>=e.g.length-1){out.push(e);continue;} // pas d'embranchement net : on ne touche à rien
+    out.push(Object.assign({},e,{g:e.g.slice(0,j+1)}));
+    out.push(Object.assign({},e,{g:e.g.slice(j),cul:c.texte}));
+  }
+  return out;
+}
+function construire(data){
+  data=decouperCulsDeSac(corrigerRemontees(data)).filter(e=>e.lift||(!PISTES_RETIREES.test(e.n||"")&&!horsDomaine(e)));
+  const pts={};for(const k in DOMAINS)pts[k]=[];
+  const fP=[],fL=[],fZ=[];
+  const ligne=(g,props)=>({type:"Feature",properties:props,geometry:{type:"LineString",coordinates:g.map(p=>[p[1],p[0]])}});
+  for(const e of data){
+    const dom=(e.lift?DOMAINE_FORCE_RM[e.n]:DOMAINE_FORCE[e.n])||classer(e.g); if(!dom)continue;
+    if(e.lift&&PAS_UNE_LIGNE.has(e.d)){ // contour de gare : sert au mode 3D réaliste, pas dessiné comme une remontée
+      fL.push(ligne(e.g,{dom,n:e.n||"Gare",t:e.d,dn:DOMAINS[dom].nom}));continue;
+    }
+    if(e.lift){
+      const ly=L.polyline(e.g,{color:"#444",weight:2,dashArray:"5 5",opacity:.8})
+        .bindPopup(ficheRemontee(e.n,e.d,DOMAINS[dom].nom))
+        .bindTooltip(esc(libelle(e.n,e.d)),{permanent:true,direction:"center",className:"lbl-rm"});
+      // points d'embarquement (bleu) et de débarquement (vert) – sens du tracé OSM (dessiné vers le haut)
+      if(!["goods","zip_line"].includes(e.d))[[e.g[0],COUL_EMBARQ,"Embarquement"],[e.g[e.g.length-1],COUL_DEBARQ,"Débarquement"]].forEach(([p,c,t])=>{
+        const z=L.circleMarker(p,{radius:6,color:"#fff",weight:2,fillColor:c,fillOpacity:1,className:"zone-rm"})
+          .bindTooltip(t+" – "+esc(libelle(e.n,e.d)));
+        lifts.push({dom,ly:z});liftLayer.addLayer(z);});
+      const num=numero(e.n);
+      if(num!==undefined)for(const p of [e.g[0],e.g[e.g.length-1]]){ // numéro en bas et en haut
+        const mk=L.marker(p,{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],
+          html:`<span class="lbl-rm num-rm" style="background:${DOMAINS[dom].couleur}">${esc(String(num))}</span>`})});
+        lifts.push({dom,ly:{setStyle:o=>{const el=mk.getElement();if(el)el.style.opacity=o.opacity>0.5?1:0.25;}}});
+        liftLayer.addLayer(mk);
+      }
+      lifts.push({dom,ly});liftLayer.addLayer(ly);
+      fL.push(ligne(e.g,{dom,n:e.n||"Remontée",t:e.d,dn:DOMAINS[dom].nom}));continue;
+    }
+    const diff=DIFF[e.d]?e.d:"inconnu",len=longueur(e.g);
+    const ly=L.polyline(e.g,{color:DIFF[diff].c,weight:3.5,opacity:.95,dashArray:e.cul?"8 7":null})
+      .bindPopup(`<b>${esc(e.n||"Piste sans nom")}</b><br>${esc(DIFF[diff].t)}<br>Domaine : ${esc(DOMAINS[dom].nom)}<br>Tronçon : ${len.toFixed(2)} km`+
+        (e.cul?`<br><b>${esc(e.cul)}</b>`:""));
+    if(e.cul)liftLayer.addLayer(L.marker(e.g[e.g.length-1],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],
+      html:`<span class="lbl-rm num-rm" style="background:#b3261e">${esc(e.cul)}</span>`})}));
+    const n=e.n||"Piste sans nom",key=dom+"|"+diff+"|"+n;
+    const ct=L.polyline(e.g,{color:DOMAINS[dom].couleur,weight:9,opacity:0,interactive:false,lineCap:"round"});
+    pistes.push({dom,diff,n,len,ly,ct});
+    contourLayer.addLayer(ct); pisteLayer.addLayer(ly); pts[dom].push(...e.g);
+    fP.push(ligne(e.g,{dom,diff,key,n,c:DIFF[diff].c,t:DIFF[diff].t,dn:DOMAINS[dom].nom,len:+len.toFixed(2),cul:e.cul||""}));
+  }
+  for(const k in DOMAINS){
+    if(pts[k].length<3)continue;
+    const env=enveloppe(pts[k]);
+    const z=L.polygon(env,{color:DOMAINS[k].couleur,weight:2,fillOpacity:.08,dashArray:"6 4"})
+      .bindTooltip(DOMAINS[k].nom,{sticky:true}).on("click",()=>choisir(k));
+    zones[k]=z; zoneLayer.addLayer(z); z.bringToBack();
+    const ring=env.map(p=>[p[1],p[0]]);ring.push(ring[0]);
+    fZ.push({type:"Feature",properties:{k,c:DOMAINS[k].couleur,nom:DOMAINS[k].nom},geometry:{type:"Polygon",coordinates:[ring]}});
+  }
+  const fc=f=>({type:"FeatureCollection",features:f});
+  donnees3d={pistes:fc(fP),lifts:fc(fL),zones:fc(fZ)};
+  if(pret3d)ajouterDonnees3d();
+  if(pretR)donneesReal();
+  boutons(); appliquer();
+  const total=pistes.length;
+  document.getElementById("status").textContent=total
+    ?`${total} tronçons de pistes chargés (source : OpenStreetMap).`
+    :"Aucune piste trouvée.";
+}
+
+const actif = d => !sel.size || sel.has(d);
+function groupes(filtre){ // regroupe les tronçons par nom + difficulté
+  const m=new Map();
+  for(const p of pistes){
+    if(filtre&&!filtre(p.dom))continue;
+    const key=p.dom+"|"+p.diff+"|"+p.n;
+    if(!m.has(key))m.set(key,{n:p.n,diff:p.diff,dom:p.dom,len:0,ly:[]});
+    const g=m.get(key);g.len+=p.len;g.ly.push(p.ly);
+  }
+  return [...m.values()];
+}
+
+function boutons(){
+  const box=document.getElementById("domains");box.innerHTML="";
+  for(const k in DOMAINS){
+    const g=groupes(d=>d===k),kmTot=g.reduce((s,x)=>s+x.len,0);
+    const b=document.createElement("button");
+    b.className="dom"+(sel.has(k)?" on":"");b.style.setProperty("--c",DOMAINS[k].couleur);
+    b.title=`${DOMAINS[k].nom} – ${g.length} pistes · ${kmTot.toFixed(0)} km`;
+    b.innerHTML=`<span class="pt"></span>${esc(DOMAINS[k].nom.split(" (")[0].split(" – ")[0])}`;
+    b.onclick=()=>choisir(k); box.appendChild(b);
+  }
+  if(sel.size){
+    const r=document.createElement("button");r.className="dom raz";r.title="Tout désélectionner";
+    r.textContent="Tout afficher";r.onclick=()=>{sel.clear();majSel();};box.appendChild(r);
+  }
+}
+
+function choisir(k){ // ajoute / retire un domaine de la sélection
+  sel.has(k)?sel.delete(k):sel.add(k);
+  majSel();
+}
+function majSel(){
+  boutons(); appliquer();
+  const z=(sel.size?[...sel]:Object.keys(zones)).map(k=>zones[k]).filter(Boolean);
+  if(z.length)cadrer(L.featureGroup(z).getBounds());
+}
+
+function cadrer(b,maxZoom){ // centre la vue 2D ou 3D sur un rectangle
+  if(modeReal&&pretR){const c=b.getCenter();
+    voirReal(c.lat,c.lng,Math.max(km([b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()])*1300,1500));return;}
+  if(mode3d&&map3d)map3d.fitBounds([[b.getWest(),b.getSouth()],[b.getEast(),b.getNorth()]],
+    {padding:60,pitch:60,maxZoom:maxZoom?maxZoom-1:16,duration:1200});
+  else map.fitBounds(b,{padding:[40,40],maxZoom});
+}
+
+function appliquer(){
+  for(const p of pistes){
+    const a=actif(p.dom);
+    p.ly.setStyle({opacity:a?.95:.12,weight:a?3.5:2});
+    p.ct.setStyle({opacity:sel.has(p.dom)?.9:0});
+  }
+  for(const l of lifts)l.ly.setStyle({opacity:actif(l.dom)?.8:.1});
+  for(const k in zones)zones[k].setStyle({weight:sel.has(k)?4:2,fillOpacity:sel.has(k)?.15:(sel.size?.02:.08)});
+  appliquer3d(); appliquerReal();
+  liste();
+}
+
+function liste(){
+  const f=document.getElementById("search").value.trim().toLowerCase();
+  const g=groupes(actif).filter(x=>!f||x.n.toLowerCase().includes(f))
+    .sort((a,b)=>ORDRE.indexOf(a.diff)-ORDRE.indexOf(b.diff)||a.n.localeCompare(b.n,"fr"));
+  const box=document.getElementById("list");box.innerHTML="";
+  let cur=null;
+  for(const x of g){
+    if(x.diff!==cur){cur=x.diff;const h=document.createElement("div");h.className="grp";
+      h.innerHTML=`<span class="sw" style="background:${DIFF[cur].c}"></span>${esc(DIFF[cur].t)}`;box.appendChild(h);}
+    const it=document.createElement("div");it.className="it";
+    it.innerHTML=`<span><span class="pt" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${DOMAINS[x.dom].couleur}"></span>${esc(x.n)}</span><small>${sel.size===1?"":esc(DOMAINS[x.dom].nom.split(" ")[0])+" · "}${x.len.toFixed(1)} km</small>`;
+    it.onclick=()=>{const b=L.featureGroup(x.ly).getBounds();cadrer(b,15);
+      if(modeReal&&pretR){const k=x.dom+"|"+x.diff+"|"+x.n,e=entR.pistes.find(p=>p.key===k);
+        if(e)viewerR.selectedEntity=e.ly;return;}
+      if(mode3d&&pret3d&&map3d.getLayer("hl")){
+        map3d.setFilter("hl",["==",["get","key"],x.dom+"|"+x.diff+"|"+x.n]);
+        setTimeout(()=>map3d.setFilter("hl",["==",["get","key"],""]),2500);return;}
+      x.ly.forEach(l=>{l.setStyle({weight:8});l.bringToFront();});
+      setTimeout(()=>x.ly.forEach(l=>l.setStyle({weight:3.5})),1500);x.ly[0].openPopup();};
+    box.appendChild(it);
+  }
+  if(!g.length)box.innerHTML='<div class="it"><small>Aucune piste.</small></div>';
+}
+
+document.getElementById("search").oninput=liste;
+document.getElementById("lifts").onchange=e=>{e.target.checked?map.addLayer(liftLayer):map.removeLayer(liftLayer);visible3d();visibleReal();};
+document.getElementById("zones").onchange=e=>{e.target.checked?map.addLayer(zoneLayer):map.removeLayer(zoneLayer);visible3d();visibleReal();};
+
+/* ---------- Mode 3D (MapLibre + relief du terrain) ---------- */
+let map3d=null,mode3d=false,pret3d=false,donnees3d=null,fond="hiver";
+const ZB=[ZONE.getWest(),ZONE.getSouth(),ZONE.getEast(),ZONE.getNorth()];
+const FONDS3D={
+  hiver:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg",
+  ete:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg",
+  sat:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"};
+const DEM="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+map.on("baselayerchange",e=>{fond=e.layer===hiver?"hiver":e.layer===ete?"ete":"sat";if(pret3d)majFond3d();
+  if(pretR)for(const k in fondsR)fondsR[k].show=(k===fond);});
+function majFond3d(){for(const k in FONDS3D)map3d.setLayoutProperty("fond-"+k,"visibility",k===fond?"visible":"none");}
+
+function init3d(){
+  const dem={type:"raster-dem",tiles:[DEM],tileSize:256,encoding:"terrarium",maxzoom:14,attribution:"Relief © AWS Terrain Tiles"};
+  const sources={dem,demOmbre:{...dem}};
+  const layers=[{id:"fond",type:"background",paint:{"background-color":"#eaf2fb"}}];
+  for(const k in FONDS3D){
+    sources["fond-"+k]={type:"raster",tiles:[FONDS3D[k]],tileSize:256,bounds:ZB,maxzoom:18,attribution:k==="sat"?"© Esri":"© swisstopo"};
+    layers.push({id:"fond-"+k,type:"raster",source:"fond-"+k,layout:{visibility:k===fond?"visible":"none"}});
+  }
+  layers.push({id:"ombre",type:"hillshade",source:"demOmbre",paint:{"hillshade-exaggeration":0.3}});
+  // Bâtiments OpenStreetMap (via OpenFreeMap), montés selon leur hauteur
+  sources.batiments={type:"vector",url:"https://tiles.openfreemap.org/planet",
+    attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles © OpenStreetMap'};
+  layers.push({id:"batiments",type:"fill-extrusion",source:"batiments","source-layer":"building",minzoom:13,
+    filter:["!=",["get","hide_3d"],true],
+    layout:{visibility:document.getElementById("bat3d").checked?"visible":"none"},
+    paint:{
+      "fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],6],0,"#f4f1ec",20,"#e3ddd3",60,"#cfc6b8"],
+      "fill-extrusion-height":["interpolate",["linear"],["zoom"],13,0,14.5,["coalesce",["get","render_height"],6]],
+      "fill-extrusion-base":["coalesce",["get","render_min_height"],0],
+      "fill-extrusion-opacity":0.95}});
+  const c=map.getCenter();
+  map3d=new maplibregl.Map({container:"map3d",style:{version:8,sources,layers},
+    center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:60,bearing:-25,maxPitch:80,
+    maxBounds:[[ZB[0]-.08,ZB[1]-.08],[ZB[2]+.08,ZB[3]+.08]]});
+  map3d.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
+  if(typeof GPS!=="undefined"){GPS.surCarte3d();GPS.modeChange();}
+  map3d.on("load",()=>{
+    map3d.setTerrain({source:"dem",exaggeration:+document.getElementById("relief").value});
+    pret3d=true; bases3d(); if(donnees3d)ajouterDonnees3d();
+  });
+}
+
+function ajouterDonnees3d(){
+  if(map3d.getSource("pistes"))return;
+  map3d.addSource("zones",{type:"geojson",data:donnees3d.zones});
+  map3d.addSource("lifts",{type:"geojson",data:donnees3d.lifts});
+  map3d.addSource("pistes",{type:"geojson",data:donnees3d.pistes});
+  map3d.addLayer({id:"zones-f",type:"fill",source:"zones",paint:{"fill-color":["get","c"],"fill-opacity":.08}});
+  map3d.addLayer({id:"zones-l",type:"line",source:"zones",paint:{"line-color":["get","c"],"line-width":2,"line-dasharray":[3,2]}});
+  map3d.addLayer({id:"lifts",type:"line",source:"lifts",filter:["!",["in",["get","t"],["literal",["station","pylon"]]]],paint:{"line-color":"#333","line-width":2,"line-dasharray":[2,2],"line-opacity":.8}});
+  map3d.addLayer({id:"hl",type:"line",source:"pistes",filter:["==",["get","key"],""],
+    layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffd400","line-width":10,"line-opacity":.9}});
+  const couleurDom=["match",["get","dom"]];
+  for(const k in DOMAINS)couleurDom.push(k,DOMAINS[k].couleur);
+  couleurDom.push("#000");
+  map3d.addLayer({id:"contours",type:"line",source:"pistes",layout:{"line-cap":"round","line-join":"round"},
+    paint:{"line-color":couleurDom,"line-width":9,"line-opacity":0}});
+  map3d.addLayer({id:"pistes",type:"line",source:"pistes",filter:["==",["get","cul"],""],layout:{"line-cap":"round","line-join":"round"},
+    paint:{"line-color":["get","c"],"line-width":3.5}});
+  map3d.addLayer({id:"pistes-cul",type:"line",source:"pistes",filter:["!=",["get","cul"],""],
+    paint:{"line-color":["get","c"],"line-width":3.5,"line-dasharray":[2,2]}});
+  donnees3d.pistes.features.filter(f=>f.properties.cul).forEach(f=>{const g=f.geometry.coordinates,p=g[g.length-1];
+    const el=document.createElement("div");el.innerHTML=`<span class="lbl-rm" style="background:#b3261e;position:static">${esc(f.properties.cul)}</span>`;
+    marqueurs3d.push(new maplibregl.Marker({element:el}).setLngLat(p).addTo(map3d));});
+  const popup=(e,html)=>new maplibregl.Popup().setLngLat(e.lngLat).setHTML(html).addTo(map3d);
+  map3d.on("click","pistes",e=>{const p=e.features[0].properties;
+    popup(e,`<b>${esc(p.n)}</b><br>${esc(p.t)}<br>Domaine : ${esc(p.dn)}<br>Tronçon : ${p.len} km`);});
+  map3d.on("click","lifts",e=>{const p=e.features[0].properties;
+    popup(e,ficheRemontee(p.n,p.t,p.dn));});
+  map3d.on("click","zones-f",e=>{
+    if(map3d.queryRenderedFeatures(e.point,{layers:["pistes","lifts"]}).length)return;
+    choisir(e.features[0].properties.k);});
+  for(const id of ["pistes","lifts","zones-f"]){
+    map3d.on("mouseenter",id,()=>map3d.getCanvas().style.cursor="pointer");
+    map3d.on("mouseleave",id,()=>map3d.getCanvas().style.cursor="");
+  }
+  visible3d(); appliquer3d();
+}
+
+function appliquer3d(){
+  if(!pret3d||!map3d.getLayer("pistes"))return;
+  const liste=["literal",[...sel]];
+  const dans=prop=>["in",["get",prop],liste];
+  const m=(a,b)=>sel.size?["case",dans("dom"),a,b]:a;
+  map3d.setPaintProperty("pistes","line-opacity",m(.95,.12));
+  map3d.setPaintProperty("contours","line-opacity",sel.size?["case",dans("dom"),.9,0]:0);
+  map3d.setPaintProperty("lifts","line-opacity",m(.8,.1));
+  map3d.setPaintProperty("zones-f","fill-opacity",sel.size?["case",dans("k"),.15,.02]:.08);
+  map3d.setPaintProperty("zones-l","line-width",sel.size?["case",dans("k"),4,2]:2);
+}
+function visible3d(){
+  if(!pret3d||!map3d.getLayer("pistes"))return;
+  const v=id=>document.getElementById(id).checked?"visible":"none";
+  map3d.setLayoutProperty("lifts","visibility",v("lifts"));
+  map3d.setLayoutProperty("zones-f","visibility",v("zones"));
+  map3d.setLayoutProperty("zones-l","visibility",v("zones"));
+}
+
+document.getElementById("bat3d").onchange=e=>{
+  if(pret3d)map3d.setLayoutProperty("batiments","visibility",e.target.checked?"visible":"none");visibleReal();};
+document.getElementById("relief").oninput=e=>{
+  document.getElementById("reliefVal").textContent=(+e.target.value).toFixed(1);
+  if(pret3d)map3d.setTerrain({source:"dem",exaggeration:+e.target.value});};
+
+/* ---------- Changement de mode : "2d" | "3d" | "real" ---------- */
+function afficher(m){
+  const avant=modeReal?"real":mode3d?"3d":"2d";
+  if(m===avant)m="2d";
+  if(m==="3d"&&typeof maplibregl==="undefined"){alert("Le mode 3D n'a pas pu se charger (connexion Internet ou WebGL indisponible).");return;}
+  let c,z;
+  if(avant==="2d"){c=map.getCenter();z=map.getZoom();}
+  else if(avant==="3d"){const cc=map3d.getCenter();c={lat:cc.lat,lng:cc.lng};z=map3d.getZoom()+1;}
+  else{c=centreReal();z=13;}
+  mode3d=(m==="3d");modeReal=(m==="real");
+  document.getElementById("map").style.display=m==="2d"?"block":"none";
+  document.getElementById("map3d").style.display=m==="3d"?"block":"none";
+  document.getElementById("mapReal").style.display=m==="real"?"block":"none";
+  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  if(typeof GPS!=="undefined")GPS.modeChange();
+  document.getElementById("menuFond2d").style.display=m==="2d"?"":"none";
+  document.getElementById("menuFond3d").style.display=m==="3d"?"":"none";
+  document.getElementById("menuFondReal").style.display=m==="real"?"":"none";
+  if(m==="2d"){map.invalidateSize();map.setView([c.lat,c.lng],Math.max(map.getMinZoom(),Math.round(z)));}
+  else if(m==="3d"){
+    if(!map3d){map.setView([c.lat,c.lng],Math.round(z),{animate:false});init3d();}
+    else{map3d.resize();map3d.jumpTo({center:[c.lng,c.lat],zoom:z-1});}
+  }else{
+    if(!viewerR)initReal(c);else if(pretR)voirReal(c.lat,c.lng,8000,0);
+  }
+}
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
+  const m=b.dataset.mode,cur=modeReal?"real":mode3d?"3d":"2d";if(m!==cur)afficher(m);});
+
+/* ---------- Interface : menus, panneau des pistes, message d'état ---------- */
+(function(){
+  const outils=[...document.querySelectorAll(".outil")];
+  const fermer=sauf=>outils.forEach(o=>{if(o!==sauf)o.classList.remove("ouvert");});
+  outils.forEach(o=>{const m=o.querySelector(".menu");if(!m)return;
+    o.querySelector("button").onclick=e=>{e.stopPropagation();const ouvrir=!o.classList.contains("ouvert");fermer();o.classList.toggle("ouvert",ouvrir);};
+    m.onclick=e=>e.stopPropagation();});
+  document.addEventListener("click",()=>fermer());
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){fermer();basculerTiroir(false);}});
+  const tiroir=document.getElementById("tiroir");
+  function basculerTiroir(v){v=v===undefined?!tiroir.classList.contains("ouvert"):v;
+    tiroir.classList.toggle("ouvert",v);document.body.classList.toggle("tiroir",v);
+    document.getElementById("oPistes").classList.toggle("ouvert",v);if(v)document.getElementById("search").focus();}
+  document.querySelector("#oPistes button").onclick=e=>{e.stopPropagation();fermer();basculerTiroir();};
+  document.getElementById("fermerTiroir").onclick=()=>basculerTiroir(false);
+  // fond de la carte 2D
+  const fonds={hiver,ete,sat};
+  document.querySelectorAll("input[name=fond2d]").forEach(r=>r.onchange=()=>{
+    for(const k in fonds)map.removeLayer(fonds[k]);map.addLayer(fonds[r.value]);fonds[r.value].bringToBack();});
+  // message d'état : visible pendant un chargement ou une erreur, puis s'efface
+  const st=document.getElementById("status");let t;
+  const maj=()=>{clearTimeout(t);st.classList.remove("cache");
+    const attente=/chargement|calcul|…/i.test(st.textContent)||st.querySelector("button,.err");
+    if(!attente)t=setTimeout(()=>st.classList.add("cache"),3500);};
+  new MutationObserver(maj).observe(st,{childList:true,characterData:true,subtree:true});maj();
+})();
+
+/* ---------- Stations de départ (coordonnées approximatives) ---------- */
+const BASES=[
+  {nom:"Le Châble – ta station de départ",lat:46.0793,lon:7.2107,moi:true,
+   info:"Télécabines vers <b>Verbier</b> (9 min) et vers <b>Bruson</b>.<br>Gare (train Martigny – Le Châble) et grands parkings gratuits.<br>Depuis Etagnières : env. 95 km / ~1h10 en voiture (A9 → Martigny), ou ~2h en train via Lausanne et Martigny."},
+  {nom:"Verbier – Médran",lat:46.0990,lon:7.2290,info:"Arrivée de la télécabine du Châble, départ des remontées de Verbier."},
+  {nom:"La Tzoumaz",lat:46.1447,lon:7.2368,info:"Télécabine vers Savoleyres."},
+  {nom:"Haute-Nendaz",lat:46.1849,lon:7.2954,info:"Télécabine de Tracouet."},
+  {nom:"Veysonnaz",lat:46.1960,lon:7.3360,info:"Départ du secteur Veysonnaz."},
+  {nom:"Thyon 2000",lat:46.1810,lon:7.3700,info:"Départ du secteur Thyon."}
+];
+const MOI=BASES.find(b=>b.moi);
+const htmlBase=b=>`<div class="base${b.moi?" moi":""}">${b.moi?"⭐":"🚡"}${b.moi?'<span class="base-lbl">Ma station</span>':""}</div>`;
+const popupBase=b=>`<b>${esc(b.nom)}</b><br>${b.info}`;
+const baseLayer=L.layerGroup().addTo(map);
+for(const b of BASES){
+  const s=b.moi?42:28;
+  L.marker([b.lat,b.lon],{icon:L.divIcon({html:htmlBase(b),className:"",iconSize:[s,s],iconAnchor:[s/2,s/2]}),
+    zIndexOffset:b.moi?1000:500}).bindPopup(popupBase(b)).addTo(baseLayer);
+}
+let marqueurs3d=[];
+function bases3d(){
+  for(const b of BASES){
+    const el=document.createElement("div");el.innerHTML=htmlBase(b);el.style.position="relative";
+    marqueurs3d.push(new maplibregl.Marker({element:el}).setLngLat([b.lon,b.lat])
+      .setPopup(new maplibregl.Popup({offset:20}).setHTML(popupBase(b))).addTo(map3d));
+  }
+  visibleBases();
+}
+function visibleBases(){
+  const on=document.getElementById("bases").checked;
+  on?map.addLayer(baseLayer):map.removeLayer(baseLayer);
+  marqueurs3d.forEach(m=>m.getElement().style.display=on?"":"none");
+  visibleReal();
+}
+document.getElementById("bases").onchange=visibleBases;
+document.getElementById("maStation").onclick=()=>{
+  if(modeReal&&pretR)voirReal(MOI.lat,MOI.lon,1800);
+  else if(mode3d&&map3d)map3d.flyTo({center:[MOI.lon,MOI.lat],zoom:15,pitch:65,bearing:30,duration:1500});
+  else map.flyTo([MOI.lat,MOI.lon],14);
+};
+
+/* ---------- Mode 3D réaliste (CesiumJS + relief, bâtiments et remontées swisstopo) ---------- */
+let modeReal=false,viewerR=null,pretR=false,fondsR={},batR=null,tlmR=null;
+const entR={pistes:[],zones:{},bases:[]};
+const CESIUM="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/";
+const SWISS3D="https://3d.geo.admin.ch/";
+const DATE_HIVER="2026-03-04"; // date de l'image satellite hivernale (autres bonnes dates : 2026-02-27, 2025-03-04)
+
+/* ---------- Hiver modélisé ----------
+   On part de la photo aérienne nette swisstopo (été, 25 cm) et on y pose la neige là où elle était
+   réellement le 27.02.2026 : carte de neige calculée avec l'indice NDSI de Sentinel-2 (10-20 m),
+   rangée dans donnees/neige_20260227.png. Le calcul est fait tuile par tuile dans le navigateur :
+   - prairies, pistes, toits, rochers enneigés -> neige, avec l'ombrage de la photo (versants à l'ombre plus bleutés)
+   - forêts (pixels sombres et verts) -> restent sombres, légère poudre de neige sur les arbres
+   - zones sans neige (vallée) -> végétation passée en teintes d'hiver (moins verte) */
+let solModele=null;
+const NEIGE_PLUS=1.3;     // >1 : plus de neige au sol
+const NEIGE_ARBRES=0.5;   // part de neige sur les arbres (0 à 1)
+const LARGEUR_PISTE=35;   // largeur du tracé blanc des pistes damées (mètres)
+const CONTRASTE_BAS=0.58; // luminosité de la neige la plus à l'ombre (plus bas = plus de contraste)
+
+/* Routes où circulent les véhicules (OpenStreetMap) : elles restent dégagées.
+   Les chemins, sentiers et routes servant de pistes en hiver ne sont pas pris. */
+const LARGEUR_ROUTE={motorway:14,trunk:11,primary:9,secondary:8,tertiary:7,unclassified:5.5,residential:5.5,
+  living_street:5,service:4.5,motorway_link:7,trunk_link:7,primary_link:7,secondary_link:6,tertiary_link:6};
+async function chargerRoutes(){
+  const CLE="ski4v_routes_v1";
+  try{const c=JSON.parse(localStorage.getItem(CLE)||"null");if(c&&Date.now()-c.t<30*864e5)return c.d;}catch(e){}
+  const b=[ZB[1],ZB[0],ZB[3],ZB[2]].join(",");
+  const q=`[out:json][timeout:90];(way["highway"~"^(${Object.keys(LARGEUR_ROUTE).join("|")})$"](${b});way["amenity"="parking"](${b}););out tags geom;`;
+  const eps=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter",
+             "https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+  const ctrl=eps.map(()=>new AbortController());
+  const d=await Promise.any(eps.map(async(ep,i)=>{
+    const r=await fetch(ep,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctrl[i].signal,
+      headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();if(!j.elements||!j.elements.length)throw new Error("vide");
+    ctrl.forEach((c,k)=>{if(k!==i)c.abort();});
+    return j.elements.filter(e=>e.geometry&&e.tags&&!e.tags["piste:type"]).map(e=>({
+      l:e.tags.amenity==="parking"?0:(LARGEUR_ROUTE[e.tags.highway]||5), // 0 = surface (parking)
+      g:e.geometry.map(p=>[+p.lon.toFixed(6),+p.lat.toFixed(6)])}));
+  }));
+  try{localStorage.setItem(CLE,JSON.stringify({t:Date.now(),d}));}catch(e){}
+  return d;
+}
+
+const CACHE_MODELE="ski4v-modele-v1";
+const MODELE_VERSION="r1"; // à changer à chaque modification du rendu « hiver modélisé »
+async function chargerModele(rect){
+  const C=Cesium;
+  try{
+    // routes : index en cases de 0.01° pour retrouver vite celles d'une tuile
+    let routes=[],grille=new Map();
+    try{
+      routes=await chargerRoutes();
+      routes.forEach((r,idx)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of r.g){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}
+        r.bb=[a,b,c,d];for(let i=Math.floor(a*100);i<=Math.floor(c*100);i++)for(let j=Math.floor(b*100);j<=Math.floor(d*100);j++){
+          const k=i+","+j;(grille.get(k)||grille.set(k,[]).get(k)).push(idx);}});
+    }catch(e){console.warn("Routes indisponibles : la neige les recouvrira",e);}
+    // pistes damées (pas les itinéraires freeride) : index en cases de 0.01°, construit dès que les pistes sont là
+    let pistesG=null;
+    const grillePistes=()=>{
+      if(pistesG||!donnees3d)return pistesG;
+      pistesG={l:[],g:new Map()};
+      donnees3d.pistes.features.forEach(f=>{
+        if(["freeride","extreme"].includes(f.properties.diff))return;
+        const g=f.geometry.coordinates;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of g){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}
+        const idx=pistesG.l.push({g,bb:[a,b,c,d]})-1;
+        for(let i=Math.floor(a*100);i<=Math.floor(c*100);i++)for(let j=Math.floor(b*100);j<=Math.floor(d*100);j++){
+          const k=i+","+j;(pistesG.g.get(k)||pistesG.g.set(k,[]).get(k)).push(idx);}});
+      return pistesG;};
+    const pistesTuile=(lo0,la0,lo1,la1)=>{const P=grillePistes();if(!P)return [];const s=new Set();
+      for(let i=Math.floor(lo0*100);i<=Math.floor(lo1*100);i++)for(let j=Math.floor(la0*100);j<=Math.floor(la1*100);j++)
+        (P.g.get(i+","+j)||[]).forEach(x=>s.add(x));
+      return [...s].map(x=>P.l[x]).filter(r=>r.bb[2]>=lo0&&r.bb[0]<=lo1&&r.bb[3]>=la0&&r.bb[1]<=la1);};
+    const routesTuile=(lo0,la0,lo1,la1)=>{const s=new Set();
+      for(let i=Math.floor(lo0*100);i<=Math.floor(lo1*100);i++)for(let j=Math.floor(la0*100);j<=Math.floor(la1*100);j++)
+        (grille.get(i+","+j)||[]).forEach(x=>s.add(x));
+      return [...s].map(x=>routes[x]).filter(r=>r.bb[2]>=lo0&&r.bb[0]<=lo1&&r.bb[3]>=la0&&r.bb[1]<=la1);};
+    const meta=await (await fetch("donnees/neige_20260227.json",{cache:"no-cache"})).json();
+    const im=new Image();im.src="donnees/neige_20260227.png";await im.decode();
+    const W=meta.W,H=meta.H,BB=meta.bbox;
+    const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d",{willReadFrequently:true});
+    g.drawImage(im,0,0);const loc=g.getImageData(0,0,W,H).data;
+    g.filter="blur(7px)";g.drawImage(im,0,0);g.filter="none";const reg=g.getImageData(0,0,W,H).data; // neige « régionale » (~70 m)
+    const echant=(tab,lon,lat)=>{const fx=(lon-BB[0])/(BB[2]-BB[0])*W-0.5,fy=(BB[3]-lat)/(BB[3]-BB[1])*H-0.5;
+      const i=Math.floor(fx),j=Math.floor(fy);if(i<0||j<0||i>=W-1||j>=H-1)return 0;const a=fx-i,b=fy-j,k=(j*W+i)*4;
+      return ((tab[k]*(1-a)+tab[k+4]*a)*(1-b)+(tab[k+W*4]*(1-a)+tab[k+W*4+4]*a)*b)/255;};
+    const URL_ETE="https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/";
+    const prov=new C.UrlTemplateImageryProvider({url:URL_ETE+"{z}/{x}/{y}.jpeg",tilingScheme:new C.WebMercatorTilingScheme(),
+      maximumLevel:19,rectangle:rect,credit:"Photo © swisstopo SWISSIMAGE, neige : Sentinel-2 du 27.02.2026 (modélisation)"});
+    const cl=v=>v<0?0:v>255?255:v;
+    const calculer=(x,y,z)=>new Promise((ok,ko)=>{
+      const ph=new Image();ph.crossOrigin="anonymous";
+      ph.onerror=()=>ko(new Error("tuile swisstopo indisponible"));
+      ph.onload=()=>{
+        const c=document.createElement("canvas");c.width=c.height=256;const t=c.getContext("2d",{willReadFrequently:true});
+        t.drawImage(ph,0,0,256,256);const d=t.getImageData(0,0,256,256),p=d.data,n=2**z;
+        // coordonnées des pixels : grille 17x17 interpolée (rapide)
+        const lonA=x/n*360-180,lonB=(x+1)/n*360-180;
+        const latOf=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;
+        const lats=new Float64Array(256);for(let r=0;r<256;r++)lats[r]=latOf(y+(r+0.5)/256);
+        // masque des routes de la tuile (dessinées à leur largeur réelle en mètres)
+        let route=null;
+        const latN=latOf(y),latS=latOf(y+1),rt=z>=14?routesTuile(lonA,latS,lonB,latN):[]; // routes visibles dès le zoom 14 (~10 m/pixel)
+        if(rt.length){
+          const mc=document.createElement("canvas");mc.width=mc.height=256;const m=mc.getContext("2d",{willReadFrequently:true});
+          const mpp=156543.034*Math.cos((latN+latS)/2*Math.PI/180)/n; // mètres par pixel
+          const px=lon=>(lon-lonA)/(lonB-lonA)*256;
+          const py=lat=>((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n-y)*256;
+          m.lineCap=m.lineJoin="round";m.strokeStyle=m.fillStyle="#fff";
+          for(const r of rt){m.beginPath();r.g.forEach((p,i)=>i?m.lineTo(px(p[0]),py(p[1])):m.moveTo(px(p[0]),py(p[1])));
+            if(r.l===0){m.closePath();m.fill();}else{m.lineWidth=Math.max(1,r.l/mpp);m.stroke();}}
+          route=m.getImageData(0,0,256,256).data;
+        }
+        // masque des pistes damées (largeur ~LARGEUR_PISTE m), dès le zoom 13
+        let piste=null;
+        const pt=z>=13?pistesTuile(lonA,latS,lonB,latN):[];
+        if(pt.length){
+          const mc=document.createElement("canvas");mc.width=mc.height=256;const m=mc.getContext("2d",{willReadFrequently:true});
+          const mpp=156543.034*Math.cos((latN+latS)/2*Math.PI/180)/n;
+          const px=lon=>(lon-lonA)/(lonB-lonA)*256;
+          const py=lat=>((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n-y)*256;
+          m.lineCap=m.lineJoin="round";m.strokeStyle="#fff";m.lineWidth=Math.max(1.5,LARGEUR_PISTE/mpp);
+          m.filter=`blur(${Math.max(0.5,6/mpp)}px)`; // bords adoucis
+          for(const r of pt){m.beginPath();r.g.forEach((p,i)=>i?m.lineTo(px(p[0]),py(p[1])):m.moveTo(px(p[0]),py(p[1])));m.stroke();}
+          piste=m.getImageData(0,0,256,256).data;
+        }
+        for(let r=0;r<256;r++){const lat=lats[r];
+          for(let q=0;q<256;q++){const lon=lonA+(lonB-lonA)*(q+0.5)/256,k=(r*256+q)*4;
+            const R=p[k],G=p[k+1],B=p[k+2],L=0.299*R+0.587*G+0.114*B,exg=2*G-R-B;
+            const nl=echant(loc,lon,lat),nr=echant(reg,lon,lat);
+            // forêt / arbres : sombre et vert (ou très sombre = ombre de forêt)
+            let arbre=Math.min(1,Math.max(0,(exg-6)/22))*Math.min(1,Math.max(0,(125-L)/55));
+            // ombre de forêt : très sombre ET légèrement verte (les toits gris et les ombres de bâtiments ne comptent pas)
+            arbre=Math.max(arbre,Math.min(1,Math.max(0,(55-L)/25))*Math.min(1,Math.max(0,(exg+2)/10))*0.8);
+            const rte=route?route[k+3]/255:0;                    // 1 = route dégagée
+            const pst=piste?piste[k+3]/255*(1-rte):0;            // 1 = piste damée
+            arbre*=(1-pst);                                      // les pistes traversent la forêt
+            const sol=Math.max(pst,Math.min(1,Math.max(nl,nr)*NEIGE_PLUS)*(1-arbre)*(1-rte)); // part de neige au sol
+            const poudre=Math.min(1,nr*NEIGE_PLUS)*NEIGE_ARBRES*arbre;           // neige sur les arbres
+            // teinte d'hiver hors neige : végétation moins verte, un peu brune
+            let r0=R,g0=G,b0=B;
+            if(exg>0){const k2=Math.min(1,exg/60)*0.55;g0=G-exg*0.45*k2/0.55*0.55;r0=R+exg*0.08;b0=B+exg*0.05;}
+            // couleur de la neige : ombrage de la photo, versants à l'ombre plus bleutés
+            const lum=Math.pow(L/255,0.75),br=CONTRASTE_BAS+(1.06-CONTRASTE_BAS)*lum;
+            const sR=250*br*(0.97-0.05*(1-lum)),sG=252*br*(0.985-0.02*(1-lum)),sB=255*Math.min(1.04,br*1.03);
+            if(rte>0){ // route : asphalte d'hiver, gris et un peu mouillé
+              const gris=L*0.82;r0=r0*(1-rte)+(gris*0.97)*rte;g0=g0*(1-rte)+(gris*0.99)*rte;b0=b0*(1-rte)+(gris*1.03)*rte;}
+            if(arbre>0){const f=1-0.18*arbre;r0*=f;g0*=f;b0*=f;}
+            // neige damée : blanche, lisse (presque sans texture de la photo)
+            const dm=0.92+0.08*lum,sR2=sR*(1-pst)+252*dm*pst,sG2=sG*(1-pst)+253*dm*pst,sB2=sB*(1-pst)+255*dm*pst;
+            let oR=r0*(1-sol)+sR2*sol,oG=g0*(1-sol)+sG2*sol,oB=b0*(1-sol)+sB2*sol;
+            oR=oR*(1-poudre)+235*poudre;oG=oG*(1-poudre)+240*poudre;oB=oB*(1-poudre)+248*poudre;
+            p[k]=cl(oR);p[k+1]=cl(oG);p[k+2]=cl(oB);}}
+        t.putImageData(d,0,0);ok(c);};
+      ph.src=URL_ETE+z+"/"+x+"/"+y+".jpeg?ski4v=calcul";});
+    // Mémoire des images d'hiver déjà calculées : le calcul pixel par pixel n'est fait qu'une fois par tuile.
+    // La clé change si le rendu (MODELE_VERSION) ou les pistes changent, pour ne jamais montrer une vieille image.
+    const memoire=("caches" in window)&&location.protocol!=="file:";
+    const cle=(x,y,z)=>`https://ski4v.local/modele/${MODELE_VERSION}/${z>=13&&donnees3d?donnees3d.pistes.features.length:0}/${z}/${x}/${y}.webp`;
+    prov.requestImage=(x,y,z)=>(async()=>{
+      const k=cle(x,y,z);
+      if(memoire){try{
+        const r=await (await caches.open(CACHE_MODELE)).match(k);
+        if(r){const u=URL.createObjectURL(await r.blob()),im=new Image();im.src=u;await im.decode();URL.revokeObjectURL(u);return im;}
+      }catch(e){}}
+      const c=await calculer(x,y,z);
+      const complet=(z<13||donnees3d)&&(z<14||routes.length); // pistes et routes déjà dessinées dans la tuile
+      if(memoire&&complet)c.toBlob(b=>{if(b)caches.open(CACHE_MODELE).then(ca=>ca.put(k,new Response(b,{headers:{"Content-Type":"image/webp"}}))).catch(()=>{});},"image/webp",0.92);
+      return c;
+    })();
+    window.MODELE={ // utilisé par « Télécharger le domaine »
+      pret:()=>!!donnees3d,
+      async existe(x,y,z){try{return !!(await (await caches.open(CACHE_MODELE)).match(cle(x,y,z)));}catch(e){return false;}},
+      async generer(x,y,z){ // calcule la tuile et l'enregistre ; true si gardée
+        const k=cle(x,y,z),c=await calculer(x,y,z);
+        const b=await new Promise(ok=>c.toBlob(ok,"image/webp",0.92));if(!b)return false;
+        await (await caches.open(CACHE_MODELE)).put(k,new Response(b,{headers:{"Content-Type":"image/webp"}}));return true;}
+    };
+    solModele=viewerR.imageryLayers.addImageryProvider(prov);
+    appliquerSol();
+  }catch(err){console.warn("Hiver modélisé indisponible",err);}
+}
+
+/* Réglage « Image du sol » du mode 3D réaliste */
+let solEte=null,solHiver=null;
+function appliquerSol(){
+  const mode=document.getElementById("sol").value,dose=+document.getElementById("solDose").value/100;
+  document.getElementById("solDoseVal").textContent=Math.round(dose*100);
+  document.getElementById("solDoseLbl").style.display=mode==="fusion"?"":"none";
+  if(!solEte||!solHiver)return;
+  solEte.show=(mode==="fusion"||mode==="ete");
+  solHiver.show=mode!=="ete";
+  solHiver.alpha=mode==="fusion"?dose:1;
+  if(solModele)solModele.show=(mode==="modele");
+  if(mode==="modele"){solEte.show=false;solHiver.show=true;solHiver.alpha=1;}
+  // En fusion, la photo d'été est éclaircie et presque sans couleur pour ne garder que les détails
+  const f=mode==="fusion";
+  solEte.saturation=f?0.3:1; solEte.brightness=f?1.35:1; solEte.contrast=f?1.1:1;
+}
+document.getElementById("sol").onchange=appliquerSol;
+document.getElementById("solDose").oninput=appliquerSol;
+try{ // mémorise le réglage choisi
+  const s=JSON.parse(localStorage.getItem("ski4v_sol")||"null");
+  if(s){document.getElementById("sol").value=s.m;document.getElementById("solDose").value=s.d;}
+}catch(e){}
+for(const id of ["sol","solDose"])document.getElementById(id).addEventListener("change",()=>{
+  try{localStorage.setItem("ski4v_sol",JSON.stringify({m:document.getElementById("sol").value,d:document.getElementById("solDose").value}));}catch(e){}});
+appliquerSol();
+
+function chargerCesium(){ // chargé seulement au premier clic (bibliothèque lourde)
+  if(window.Cesium)return Promise.resolve();
+  return new Promise((ok,ko)=>{
+    window.CESIUM_BASE_URL=CESIUM;
+    const l=document.createElement("link");l.rel="stylesheet";l.href=CESIUM+"Widgets/widgets.css";document.head.appendChild(l);
+    const s=document.createElement("script");s.src=CESIUM+"Cesium.js";s.onload=ok;
+    s.onerror=()=>ko(new Error("chargement de CesiumJS impossible"));document.head.appendChild(s);
+  });
+}
+async function voirReal(lat,lon,dist,duree){
+  const C=Cesium;
+  let sol=viewerR.scene.globe.getHeight(C.Cartographic.fromDegrees(lon,lat)); // altitude réelle du sol si déjà chargée
+  if(sol===undefined){ // sinon on la demande au relief (évite de placer la caméra sous la montagne)
+    try{const [p]=await C.sampleTerrainMostDetailed(viewerR.scene.terrainProvider,[C.Cartographic.fromDegrees(lon,lat)]);sol=p.height;}catch(e){}
+  }
+  viewerR.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(lon,lat,sol??1500),10),
+    {offset:new C.HeadingPitchRange(C.Math.toRadians(20),C.Math.toRadians(-35),dist),duration:duree??1.5});
+}
+function centreReal(){
+  try{const cv=viewerR.scene.canvas,p=viewerR.camera.pickEllipsoid(new Cesium.Cartesian2(cv.clientWidth/2,cv.clientHeight/2));
+    if(p){const g=Cesium.Cartographic.fromCartesian(p);return{lat:Cesium.Math.toDegrees(g.latitude),lng:Cesium.Math.toDegrees(g.longitude)};}}catch(e){}
+  return{lat:MOI.lat,lng:MOI.lon};
+}
+
+async function initReal(c){
+  const st=document.getElementById("status"),avant=st.innerHTML;
+  if(location.protocol==="file:"){ // Cesium ne peut pas calculer le relief depuis un fichier ouvert en double-clic
+    document.getElementById("mapReal").innerHTML=`<div style="max-width:520px;margin:12vh auto;padding:24px;background:#fff;border-radius:12px;
+      box-shadow:0 4px 20px rgba(0,0,0,.15);font:15px/1.5 system-ui,sans-serif;color:#1d2433">
+      <h2 style="margin-top:0">🏛 Le mode 3D réaliste a besoin d'un petit serveur local</h2>
+      <p>Ouverte en double-clic (<code>file://</code>), la page ne peut pas charger le relief et les bâtiments swisstopo.</p>
+      <p><b>Solution :</b> ferme cette page, puis double-clique sur <b>« Lancer la carte.bat »</b> dans le dossier <b>Ski</b>.
+      La carte s'ouvrira à l'adresse <code>http://localhost:8766/Verbier.html</code> et ce mode fonctionnera.</p>
+      <p>Si le serveur tourne déjà : <a href="http://localhost:8766/Verbier.html" style="font-weight:600">ouvrir la carte via le serveur</a>.</p>
+      <p style="color:#6b7385;font-size:13px">Les modes 2D et 3D simple marchent déjà sans serveur.</p></div>`;
+    return;
+  }
+  st.textContent="Chargement du mode 3D réaliste (swisstopo)…";
+  try{
+    await chargerCesium();
+    const C=Cesium;
+    viewerR=new C.Viewer("mapReal",{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,
+      sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,
+      infoBox:true,selectionIndicator:true});
+    const sc=viewerR.scene;
+    if(MOBILE){
+      // Téléphone : image calculée seulement quand quelque chose change (au lieu de 60 fois par seconde) et un peu moins de détail
+      sc.requestRenderMode=true;sc.maximumRenderTimeChange=Infinity;
+      sc.globe.maximumScreenSpaceError=3;sc.globe.tileCacheSize=150;
+      const rendre=()=>{sc.requestRender();setTimeout(()=>sc.requestRender(),400);};
+      for(const ev of ["click","change","input","touchend"])document.addEventListener(ev,rendre,{passive:true});
+      viewerR.selectedEntityChanged.addEventListener(rendre);
+    }
+    // Éclairage fixé en fin de matinée (sinon Cesium utilise l'heure réelle et la nuit assombrit les bâtiments)
+    viewerR.clock.currentTime=C.JulianDate.fromIso8601(DATE_HIVER+"T10:30:00Z");
+    viewerR.clock.shouldAnimate=false;
+    sc.globe.enableLighting=true;            // ombrage du relief par le soleil : versants nord plus sombres
+    sc.globe.lightingFadeOutDistance=1e8;    // garder l'ombrage même vu de loin
+    sc.globe.lightingFadeInDistance=2e8;
+    // Commandes comme le mode 3D simple : clic gauche = déplacer, clic droit maintenu = tourner / incliner, molette = zoom
+    const ssc=sc.screenSpaceCameraController,T=C.CameraEventType;
+    ssc.tiltEventTypes=[T.RIGHT_DRAG,T.MIDDLE_DRAG,{eventType:T.LEFT_DRAG,modifier:C.KeyboardEventModifier.CTRL},T.PINCH];
+    ssc.zoomEventTypes=[T.WHEEL,T.PINCH];
+    viewerR.cesiumWidget.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK); // pas de suivi auto au double-clic
+    sc.canvas.addEventListener("contextmenu",e=>e.preventDefault());
+    sc.globe.baseColor=C.Color.fromCssColorString("#eaf2fb");
+    sc.globe.depthTestAgainstTerrain=true;
+    const rect=C.Rectangle.fromDegrees(...ZB);
+    // Vraie image satellite prise EN HIVER : Sentinel-2 du 4 mars 2026 (produit HLS de la NASA, résolution ~30 m),
+    // journée sans nuages qui couvre tout le domaine. Les photos aériennes swisstopo n'existent qu'en été.
+    // Couche du dessous : photo aérienne nette swisstopo (été) — donne les détails en fusion
+    solEte=viewerR.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({
+      url:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+      tilingScheme:new C.WebMercatorTilingScheme(),maximumLevel:19,rectangle:rect,credit:"© swisstopo SWISSIMAGE"}));
+    // Couche du dessus : vraie image d'hiver — donne la neige
+    solHiver=viewerR.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({
+      url:`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/${DATE_HIVER}/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png`,
+      tilingScheme:new C.WebMercatorTilingScheme(),maximumLevel:12,rectangle:rect,
+      credit:`Sentinel-2 du ${DATE_HIVER} – NASA GIBS / HLS`}));
+    appliquerSol();
+    chargerModele(rect); // photo swisstopo transformée en hiver
+    // Paramètre propre à l'appli : évite de réutiliser une copie en cache du navigateur sans autorisation CORS
+    const res=u=>new C.Resource({url:SWISS3D+u,queryParameters:{app:"ski4v"}});
+    try{sc.terrainProvider=await C.CesiumTerrainProvider.fromUrl(res("ch.swisstopo.terrain.3d/v1/"));}
+    catch(e){console.warn("Relief swisstopo indisponible",e);}
+    try{ // swissBUILDINGS3D : volumes et toits réels ; filtré plus bas pour ne garder que les gares de remontées
+      batR=await C.Cesium3DTileset.fromUrl(res("ch.swisstopo.swissbuildings3d.3d/v1/tileset.json"));
+      batR.show=false; // affiché seulement une fois le filtre « gares » prêt
+      if(MOBILE)batR.maximumScreenSpaceError=24;
+      sc.primitives.add(batR);
+    }catch(e){console.warn("Bâtiments swisstopo indisponibles",e);}
+    viewerR.selectedEntityChanged.addEventListener(e=>{
+      if(e&&e.zoneKey){const k=e.zoneKey;setTimeout(()=>{viewerR.selectedEntity=undefined;choisir(k);},0);}});
+    pretR=true;
+    if(typeof GPS!=="undefined"){GPS.surReal();GPS.modeChange();}
+    basesReal();
+    if(donnees3d)donneesReal();
+    visibleReal();
+    voirReal(c.lat,c.lng,9000,0);
+    // rétablit le message précédent, sauf si les pistes ont fini de charger entre-temps
+    if(/Chargement du mode 3D/i.test(st.textContent))st.innerHTML=donnees3d?`${pistes.length} tronçons de pistes chargés (source : OpenStreetMap).`:avant;
+  }catch(e){
+    st.innerHTML=`<span class="err">Mode 3D réaliste indisponible : ${esc(e.message||e)}</span>`;
+  }
+}
+
+function basesReal(){
+  const C=Cesium,rouge=C.Color.fromCssColorString("#d7263d"),bleu=C.Color.fromCssColorString("#123a63");
+  for(const b of BASES){
+    entR.bases.push(viewerR.entities.add({name:b.nom,description:`<p>${b.info}</p>`,
+      position:C.Cartesian3.fromDegrees(b.lon,b.lat),
+      point:{pixelSize:b.moi?18:10,color:b.moi?rouge:C.Color.WHITE,outlineColor:b.moi?C.Color.WHITE:bleu,outlineWidth:3,
+        heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+      label:{text:b.moi?"⭐ Ma station":b.nom,font:b.moi?"bold 15px system-ui":"12px system-ui",
+        fillColor:b.moi?rouge:bleu,outlineColor:C.Color.WHITE,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,
+        verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,-14),
+        heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
+  }
+}
+
+function donneesReal(){
+  if(entR.pistes.length)return;
+  const C=Cesium,E=viewerR.entities;
+  E.suspendEvents();
+  for(const f of donnees3d.zones.features){
+    const p=f.properties,flat=f.geometry.coordinates[0].flat(),col=C.Color.fromCssColorString(p.c);
+    const poly=E.add({name:p.nom,description:"<p>Clique pour sélectionner ce domaine.</p>",
+      polygon:{hierarchy:C.Cartesian3.fromDegreesArray(flat),material:col.withAlpha(.08),classificationType:C.ClassificationType.TERRAIN}});
+    poly.zoneKey=p.k;
+    const bord=E.add({polyline:{positions:C.Cartesian3.fromDegreesArray(flat),clampToGround:true,width:2,
+      material:new C.PolylineDashMaterialProperty({color:col}),zIndex:0}});
+    entR.zones[p.k]={poly,bord,col};
+  }
+  for(const f of donnees3d.pistes.features){
+    const p=f.properties,pos=C.Cartesian3.fromDegreesArray(f.geometry.coordinates.flat());
+    const cont=E.add({polyline:{positions:pos,clampToGround:true,width:10,zIndex:1,
+      material:new C.ColorMaterialProperty(C.Color.fromCssColorString(DOMAINS[p.dom].couleur).withAlpha(0))}});
+    const ly=E.add({name:p.n,description:`<p>${esc(p.t)}<br>Domaine : ${esc(p.dn)}<br>Tronçon : ${p.len} km${p.cul?"<br><b>"+esc(p.cul)+"</b>":""}</p>`,
+      polyline:{positions:pos,clampToGround:true,width:5,zIndex:2,material:new C.ColorMaterialProperty(C.Color.fromCssColorString(p.c))}});
+    entR.pistes.push({dom:p.dom,key:p.key,c:p.c,ly,cont,cul:!!p.cul});
+    if(p.cul){const g=f.geometry.coordinates,q=g[g.length-1];
+      E.add({position:C.Cartesian3.fromDegrees(q[0],q[1]),label:{text:p.cul,font:"bold 13px system-ui",fillColor:C.Color.WHITE,
+        showBackground:true,backgroundColor:C.Color.fromCssColorString("#b3261e").withAlpha(0.92),
+        heightReference:C.HeightReference.CLAMP_TO_GROUND,pixelOffset:new C.Cartesian2(0,-12),
+        distanceDisplayCondition:new C.DistanceDisplayCondition(0,6000),disableDepthTestDistance:3000}});}
+  }
+  E.resumeEvents();
+  appliquerReal(); visibleReal();
+  garesReal(); remonteesReal();
+}
+
+/* Gares de remontées : on ne garde que les bâtiments swisstopo situés au départ ou à l'arrivée
+   d'une remontée (extrémités des lignes « aerialway » d'OpenStreetMap), à moins de RAYON_GARE mètres. */
+const RAYON_GARE=16, RAYON_PISTE=100; // mètres (bâtiment à moins de RAYON_GARE d'une gare : remplacé par le volume de gare)
+const MASQUES=new Set(["Offenes Gebaeude","Flugdach","Verbindungsbrücke","Mauer gross","Lagertank","Gebaeude unsichtbar","Unterirdisches Gebaeude"]);
+function garesReal(){
+  if(!batR||!donnees3d)return;
+  const C=Cesium,kx=111320*Math.cos(46.1*Math.PI/180),ky=111320;
+  // Grille de cases de 100 m pour retrouver vite les points proches (projection locale en mètres)
+  const grille=(pas)=>{const m=new Map();return{pas,m,
+    add(x,y){const k=Math.floor(x/pas)+","+Math.floor(y/pas);(m.get(k)||m.set(k,[]).get(k)).push(x,y);},
+    proche(x,y,r){const cx=Math.floor(x/pas),cy=Math.floor(y/pas),r2=r*r;
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=m.get((cx+i)+","+(cy+j));if(!a)continue;
+        for(let n=0;n<a.length;n+=2){const dx=a[n]-x,dy=a[n+1]-y;if(dx*dx+dy*dy<r2)return true;}}
+      return false;}};};
+  const gG=grille(RAYON_GARE),gP=grille(RAYON_PISTE);
+  for(const f of donnees3d.lifts.features){
+    const t=f.properties.t,g=f.geometry.coordinates;
+    if(t==="station"){ // contour d'un bâtiment de gare dans OpenStreetMap : tous ses points comptent
+      for(const c of g)gG.add(c[0]*kx,c[1]*ky);
+      const cx=g.reduce((a,c)=>a+c[0],0)/g.length,cy=g.reduce((a,c)=>a+c[1],0)/g.length;gG.add(cx*kx,cy*ky);
+    }else if(GARES.has(t)){ // départ et arrivée des télécabines, télésièges, téléphériques
+      for(const c of [g[0],g[g.length-1]])gG.add(c[0]*kx,c[1]*ky);
+    }
+  }
+  for(const f of donnees3d.pistes.features){ // points tous les ~40 m le long des pistes
+    const g=f.geometry.coordinates;
+    for(let i=0;i<g.length;i++){
+      const x=g[i][0]*kx,y=g[i][1]*ky;gP.add(x,y);
+      if(i<g.length-1){const x2=g[i+1][0]*kx,y2=g[i+1][1]*ky,n=Math.floor(Math.hypot(x2-x,y2-y)/40);
+        for(let s=1;s<=n;s++)gP.add(x+(x2-x)*s/(n+1),y+(y2-y)*s/(n+1));}
+    }
+  }
+  const cache=new WeakMap();
+  const type=f=>{ // "gare", "piste" ou ""
+    if(cache.has(f))return cache.get(f);
+    const la=+f.getProperty("Latitude"),lo=+f.getProperty("Longitude");let t="";
+    if(MASQUES.has(String(f.getProperty("OBJEKTART")))){cache.set(f,"");return "";} // auvents, ponts, murs : poteaux non modélisés -> semblent flotter
+    if(isFinite(la)&&isFinite(lo)){const x=lo*kx,y=la*ky;
+      t=gG.proche(x,y,RAYON_GARE)?"gare":gP.proche(x,y,RAYON_PISTE)?"piste":"";}
+    cache.set(f,t);return t;
+  };
+  const orange=C.Color.fromCssColorString("#f0b44c"),blanc=C.Color.fromCssColorString("#f7f6f2"); // pas #ffffff : Cesium ignore le blanc pur
+  const style=new C.Cesium3DTileStyle();
+  style.show={evaluate:f=>type(f)==="piste"};
+  style.color={evaluateColor:(f,res)=>C.Color.clone(blanc,res)};
+  batR.colorBlendMode=C.Cesium3DTileColorBlendMode.REPLACE; // couleur unie (blanc / orange) au lieu des teintes d'origine
+  batR.style=style;
+  visibleReal();
+}
+
+/* Remontées :
+   - téléskis / tapis (au sol) : tracés collés au terrain ;
+   - télécabines, télésièges, téléphériques : câble tendu au-dessus du terrain. On échantillonne le relief
+     tous les ~40 m et on tend le câble sur l'« enveloppe haute » du terrain (+12 m) : il ne traverse jamais
+     la montagne, et un pylône est placé à chaque point d'appui. */
+const GARES=new Set(["cable_car","gondola","mixed_lift","chair_lift"]);          // ont de vraies gares
+const AERIEN=new Set([...GARES,"goods","zip_line"]);                               // câble en l'air
+const PAS_UNE_LIGNE=new Set(["station","pylon"]);                                  // contours / points, pas des remontées
+let cablesR=[];
+async function remonteesReal(){
+  if(cablesR.length||!donnees3d)return;
+  const C=Cesium,tp=viewerR.scene.terrainProvider,E=viewerR.entities;
+  const fiche=p=>`<p>${ficheRemontee(p.n,p.t,p.dn)}</p>`;
+  const posPast=[];
+  const pastille=(position,num,dom,sol)=>{
+    const voisins=posPast.filter(p=>C.Cartesian3.distance(p,position)<60).length;posPast.push(position);
+    const dx=voisins?(voisins%2?1:-1)*Math.ceil(voisins/2)*46:0; // côte à côte au lieu de superposés
+    return cablesR.push(E.add({position,label:{text:" "+num+" ",font:"bold 14px system-ui",
+    fillColor:C.Color.WHITE,showBackground:true,backgroundColor:C.Color.fromCssColorString(DOMAINS[dom].couleur),
+    backgroundPadding:new C.Cartesian2(6,4),outlineColor:C.Color.fromCssColorString("#000"),outlineWidth:2,style:C.LabelStyle.FILL_AND_OUTLINE,
+    heightReference:sol?C.HeightReference.CLAMP_TO_GROUND:C.HeightReference.NONE,pixelOffset:new C.Cartesian2(dx,-16),
+    distanceDisplayCondition:new C.DistanceDisplayCondition(0,9000),disableDepthTestDistance:4000}}));};
+  const etiquette=(position,texte,sol)=>cablesR.push(E.add({position,label:{text:texte,font:"bold 13px system-ui",
+    fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString("#111"),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,
+    showBackground:true,backgroundColor:C.Color.fromCssColorString("#1d1d1d").withAlpha(0.55),
+    heightReference:sol?C.HeightReference.CLAMP_TO_GROUND:C.HeightReference.NONE,
+    distanceDisplayCondition:new C.DistanceDisplayCondition(0,7000),disableDepthTestDistance:3000,
+    pixelOffset:new C.Cartesian2(0,-10)}}));
+  const aer=[];
+  E.suspendEvents();
+  for(const f of donnees3d.lifts.features){
+    if(PAS_UNE_LIGNE.has(f.properties.t))continue;
+    if(AERIEN.has(f.properties.t)){aer.push(f);continue;}
+    cablesR.push(E.add({name:libelle(f.properties.n,f.properties.t),description:fiche(f.properties),
+      polyline:{positions:C.Cartesian3.fromDegreesArray(f.geometry.coordinates.flat()),clampToGround:true,width:2.5,
+        material:C.Color.fromCssColorString("#2b2b2b"),zIndex:3}}));
+    const g=f.geometry.coordinates,m=g[Math.floor(g.length/2)];
+    etiquette(C.Cartesian3.fromDegrees(m[0],m[1]),libelle(f.properties.n,f.properties.t),true);
+    const nu=numero(f.properties.n);
+    if(nu!==undefined)for(const p of [g[0],g[g.length-1]])pastille(C.Cartesian3.fromDegrees(p[0],p[1]),nu,f.properties.dom,true);
+  }
+  E.resumeEvents();
+
+  const lignes=aer.map(f=>{const g=f.geometry.coordinates,pts=[];
+    for(let i=0;i<g.length;i++){pts.push(g[i]);
+      if(i<g.length-1){const d=km([g[i][1],g[i][0]],[g[i+1][1],g[i+1][0]])*1000,n=Math.floor(d/40);
+        for(let s=1;s<=n;s++)pts.push([g[i][0]+(g[i+1][0]-g[i][0])*s/(n+1),g[i][1]+(g[i+1][1]-g[i][1])*s/(n+1)]);}}
+    return{f,pts};});
+  const carto=[];lignes.forEach(l=>l.pts.forEach(c=>carto.push(C.Cartographic.fromDegrees(c[0],c[1]))));
+  try{ if(!(tp instanceof C.EllipsoidTerrainProvider))await C.sampleTerrainMostDetailed(tp,carto); }
+  catch(e){console.warn("Altitudes des remontées indisponibles",e);}
+
+  let k=0;
+  const noir=C.Color.fromCssColorString("#1d1d1d"),gris=C.Color.fromCssColorString("#666");
+  E.suspendEvents();
+  for(const l of lignes){
+    const n=l.pts.length,sol=l.pts.map(()=>carto[k++].height||0),dist=[0];
+    for(let i=1;i<n;i++)dist.push(dist[i-1]+km([l.pts[i-1][1],l.pts[i-1][0]],[l.pts[i][1],l.pts[i][0]])*1000);
+    const P=sol.map((h,i)=>[dist[i],h+(i===0||i===n-1?8:12)]);
+    const haut=[]; // enveloppe convexe haute (indices)
+    for(let i=0;i<n;i++){
+      while(haut.length>=2){const o=P[haut[haut.length-2]],a=P[haut[haut.length-1]],b=P[i];
+        if((a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])>=0)haut.pop();else break;}
+      haut.push(i);
+    }
+    const pos=haut.map(i=>C.Cartesian3.fromDegrees(l.pts[i][0],l.pts[i][1],P[i][1]));
+    cablesR.push(E.add({name:libelle(l.f.properties.n,l.f.properties.t),description:fiche(l.f.properties),polyline:{positions:pos,width:2.5,material:noir}}));
+    { // étiquette au milieu du câble
+      const a=pos[Math.max(0,Math.floor((pos.length-1)/2))],b=pos[Math.min(pos.length-1,Math.floor((pos.length-1)/2)+1)];
+      etiquette(C.Cartesian3.midpoint(a,b,new C.Cartesian3()),libelle(l.f.properties.n,l.f.properties.t),false);
+      const nu=numero(l.f.properties.n); // numéro en bas et en haut (au niveau des gares)
+      if(nu!==undefined)for(const i of [0,n-1])pastille(C.Cartesian3.fromDegrees(l.pts[i][0],l.pts[i][1],sol[i]+12),nu,l.f.properties.dom,false);
+    }
+    for(const i of haut.slice(1,-1))cablesR.push(E.add({polyline:{width:3,material:gris,positions:[
+      C.Cartesian3.fromDegrees(l.pts[i][0],l.pts[i][1],sol[i]),C.Cartesian3.fromDegrees(l.pts[i][0],l.pts[i][1],P[i][1])]}}));
+  }
+  E.resumeEvents();
+  await garesVolumes();
+  visibleReal();
+}
+
+/* Gares : volume orange à chaque départ / arrivée.
+   - contour réel du bâtiment s'il existe dans OpenStreetMap (aerialway=station), extrudé sur ~9 m ;
+   - sinon bloc de taille réaliste orienté dans l'axe du câble (télécabine 30×14 m, télésiège 16×8 m, téléski : cabane 6×4 m en bas). */
+const TAILLE_GARE={gondola:[30,14,10],cable_car:[30,16,12],mixed_lift:[26,12,9],chair_lift:[16,8,6]};
+const COUL_EMBARQ="#2f8fff", COUL_DEBARQ="#22b35a";
+let zonesR=[]; // zones d'embarquement / débarquement (affichées avec les remontées)
+async function garesVolumes(){
+  const C=Cesium,E=viewerR.entities,tp=viewerR.scene.terrainProvider,orange=C.Color.fromCssColorString("#f0b44c");
+  const kx=111320*Math.cos(46.1*Math.PI/180),ky=111320;
+  const stations=donnees3d.lifts.features.filter(f=>f.properties.t==="station").map(f=>{const g=f.geometry.coordinates;
+    return {g,cx:g.reduce((a,c)=>a+c[0],0)/g.length,cy:g.reduce((a,c)=>a+c[1],0)/g.length,n:f.properties.n};});
+  const lignes=donnees3d.lifts.features.filter(f=>!PAS_UNE_LIGNE.has(f.properties.t)&&f.properties.t!=="goods"&&f.properties.t!=="zip_line");
+  // 1) altitude des deux bouts de chaque remontée -> bas / haut
+  const bouts=[];lignes.forEach(f=>{const g=f.geometry.coordinates;bouts.push(C.Cartographic.fromDegrees(...g[0]),C.Cartographic.fromDegrees(...g[g.length-1]));});
+  try{ if(!(tp instanceof C.EllipsoidTerrainProvider))await C.sampleTerrainMostDetailed(tp,bouts); }catch(e){}
+  const blocs=[],zones=[],utilisees=new Set();
+  lignes.forEach((f,idx)=>{
+    const t=f.properties.t,g=f.geometry.coordinates,surf=!AERIEN.has(t),nom=f.properties.n,dom=f.properties.dom;
+    const h0=bouts[2*idx].height||0,h1=bouts[2*idx+1].height||0,inv=h1<h0; // le tracé peut être dessiné à l'envers
+    const bas=inv?g.length-1:0,haut=inv?0:g.length-1,sBas=inv?-1:1;
+    const az=(a,b)=>Math.atan2((g[b][1]-g[a][1])*ky,(g[b][0]-g[a][0])*kx);
+    const azBas=az(bas,bas+sBas),azHaut=az(haut,haut-sBas); // directions vers l'intérieur de la ligne
+    const lib=libelle(nom,t),hb=inv?h1:h0,hh=inv?h0:h1;
+    if(!surf&&TAILLE_GARE[t]){
+      const [L,W,H]=TAILLE_GARE[t];
+      for(const [k,a,hh2] of [[bas,azBas,hb],[haut,azHaut,hh]]){
+        const p=g[k];let st=null,dmin=45;
+        stations.forEach((s,i)=>{const d=Math.hypot((s.cx-p[0])*kx,(s.cy-p[1])*ky);if(d<dmin){dmin=d;st=i;}});
+        if(st!==null){utilisees.add(st);stations[st].dom=stations[st].dom||dom;}else blocs.push({lon:p[0],lat:p[1],az:a,L,W,H,h:hh2,nom:"Gare – "+lib,dom,style:"gare"});
+      }
+      if(t==="chair_lift"){
+        // télésiège : on embarque sur le quai à l'entrée de la gare, on débarque sur la rampe au-delà de la gare du haut
+        zones.push({lon:g[bas][0],lat:g[bas][1],az:azBas,a0:-L*0.5,a1:-L*0.5-10,w:W*0.9,c:COUL_EMBARQ,txt:"Embarquement – "+lib,h:hb});
+        zones.push({lon:g[haut][0],lat:g[haut][1],az:azHaut,a0:-L*0.55,a1:-L*0.55-18,w:W*1.4,c:COUL_DEBARQ,txt:"Débarquement – "+lib,h:hh});
+      }else{
+        // téléphérique, télécabine, télémixte : on monte et on descend à l'intérieur de la gare -> repère sur la gare
+        zones.push({lon:g[bas][0],lat:g[bas][1],c:COUL_EMBARQ,txt:"Embarquement – "+lib,dansGare:true,h:hb+TAILLE_GARE[t][2]});
+        zones.push({lon:g[haut][0],lat:g[haut][1],c:COUL_DEBARQ,txt:"Débarquement – "+lib,dansGare:true,h:hh+TAILLE_GARE[t][2]});
+      }
+    }else if(surf){
+      // téléski / tapis / fil-neige : cabane motrice en bas, station de renvoi en haut
+      const tapis=t==="magic_carpet";
+      if(!tapis){
+        blocs.push({lon:g[bas][0],lat:g[bas][1],az:azBas,L:6,W:4,H:2.6,h:hb,nom:"Départ – "+lib,dec:-4,dom,style:"cabane"});
+        blocs.push({lon:g[haut][0],lat:g[haut][1],az:azHaut,L:3,W:2.5,H:3.5,h:hh,nom:"Station de renvoi – "+lib,dec:-1,dom,style:"renvoi"});
+      }
+      zones.push({lon:g[bas][0],lat:g[bas][1],az:azBas,a0:-2,a1:-10,w:5,c:COUL_EMBARQ,txt:"Embarquement – "+lib});
+      // sortie sur le côté de la trace, juste avant la station de renvoi
+      zones.push({lon:g[haut][0],lat:g[haut][1],az:azHaut,a0:2,a1:16,w:10,lat0:4,c:COUL_DEBARQ,txt:"Débarquement – "+lib});
+    }
+  });
+  // 2) altitudes des contours OSM utilisés
+  const pts=[];utilisees.forEach(k=>stations[k].g.forEach(c=>pts.push(C.Cartographic.fromDegrees(c[0],c[1]))));
+  try{ if(pts.length&&!(tp instanceof C.EllipsoidTerrainProvider))await C.sampleTerrainMostDetailed(tp,pts); }catch(e){}
+  let k=0;
+  const rect=(lon,lat,az,a0,a1,w0,w1)=>{const ux=Math.cos(az),uy=Math.sin(az),vx=-uy,vy=ux;
+    const coin=(a,w)=>[lon+(ux*a+vx*w)/kx,lat+(uy*a+vy*w)/ky];
+    return [coin(a0,w0),coin(a1,w0),coin(a1,w1),coin(a0,w1)].flat();};
+  E.suspendEvents();
+  // ----- habillage des gares -----
+  const MUR=C.Color.fromCssColorString("#ebe6dc"),VITRE=C.Color.fromCssColorString("#2e3a46"),TOIT=C.Color.fromCssColorString("#3f4349"),
+        BOIS=C.Color.fromCssColorString("#9a6a3d"),TOIT_BOIS=C.Color.fromCssColorString("#5b3b26"),METAL=C.Color.fromCssColorString("#8e959c");
+  const add=(o)=>{const e=E.add(o);cablesR.push(e);return e;};
+  const prisme=(poly,h0,h1,col,info)=>add(Object.assign({polygon:{hierarchy:C.Cartesian3.fromDegreesArray(poly),height:h0,extrudedHeight:h1,material:col}},info||{}));
+  const face=(pts3,col)=>add({polygon:{hierarchy:C.Cartesian3.fromDegreesArrayHeights(pts3.flat()),perPositionHeight:true,material:col}});
+  const repere=(lon,lat,az)=>{const ux=Math.cos(az),uy=Math.sin(az),vx=-uy,vy=ux;
+    return (a,w,h)=>h===undefined?[lon+(ux*a+vx*w)/kx,lat+(uy*a+vy*w)/ky]:[lon+(ux*a+vx*w)/kx,lat+(uy*a+vy*w)/ky,h];};
+  // bâtiment rectangulaire : murs, bandeau vitré, liseré couleur domaine, toit à deux pans (faîtage dans l'axe du câble)
+  function batiment(b){
+    const P=repere(b.lon,b.lat,b.az),d=b.dec??-b.L*0.55,a0=d,a1=d+b.L,w=b.W/2,h=b.h,H=b.H;
+    const rect=(o,e0=0)=>[P(a0-o,-w-o),P(a1+o,-w-o),P(a1+o,w+o),P(a0-o,w+o)].flat();
+    const info={name:b.nom,description:"<p>Gare de remontée (volume représentatif)</p>"};
+    const accent=C.Color.fromCssColorString(DOMAINS[b.dom]?DOMAINS[b.dom].couleur:"#f0b44c");
+    if(b.style==="renvoi"){prisme(rect(0),h-1,h+H,METAL,info);prisme(rect(0.25),h+H,h+H+0.35,TOIT);return;}
+    const mur=b.style==="cabane"?BOIS:MUR,toit=b.style==="cabane"?TOIT_BOIS:TOIT;
+    prisme(rect(0),h-3,h+H,mur,info);                                   // murs
+    if(b.style==="gare"){
+      prisme(rect(0.12),h+H*0.42,h+H*0.78,VITRE);                        // bandeau vitré
+      prisme(rect(0.18),h+H-0.9,h+H-0.25,accent);                        // liseré couleur du domaine
+    }
+    const o=b.style==="cabane"?0.4:0.9,hr=h+H+b.W*(b.style==="cabane"?0.35:0.24),he=h+H-0.25; // débord, faîtage, égout
+    face([P(a0-o,-w-o,he),P(a1+o,-w-o,he),P(a1+o,0,hr),P(a0-o,0,hr)],toit); // pan 1
+    face([P(a0-o,w+o,he),P(a1+o,w+o,he),P(a1+o,0,hr),P(a0-o,0,hr)],toit);   // pan 2
+    face([P(a0,-w,h+H),P(a0,w,h+H),P(a0,0,hr)],mur);                       // pignons
+    face([P(a1,-w,h+H),P(a1,w,h+H),P(a1,0,hr)],mur);
+  }
+  // gare au contour réel (OSM) : murs, bandeau vitré, liseré, toit plat débordant
+  function gareContour(s,hs){
+    const bas=Math.min(...hs)-2,sol=Math.min(...hs),haut=Math.max(...hs)+8;
+    const cx=s.cx,cy=s.cy,r=s.g.reduce((a,c)=>a+Math.hypot((c[0]-cx)*kx,(c[1]-cy)*ky),0)/s.g.length||10;
+    const ext=o=>s.g.map(c=>[cx+(c[0]-cx)*(1+o/r),cy+(c[1]-cy)*(1+o/r)]).flat();
+    const accent=C.Color.fromCssColorString(DOMAINS[s.dom]?DOMAINS[s.dom].couleur:"#f0b44c");
+    prisme(ext(0),bas,haut,MUR,{name:"Gare – "+(s.n||"remontée"),description:"<p>Gare de remontée – contour réel du bâtiment (OpenStreetMap)</p>"});
+    prisme(ext(0.15),sol+2.5,Math.min(haut-1.5,sol+6),VITRE);
+    prisme(ext(0.25),haut-1.1,haut-0.3,accent);
+    prisme(ext(1.0),haut,haut+0.6,TOIT);
+  }
+  utilisees.forEach(i=>{const s=stations[i],hs=s.g.map(()=>pts[k++].height||0);gareContour(s,hs);});
+  for(const b of blocs)batiment(b);
+  // une zone au sol n'est gardée que si le terrain y est praticable (pas de rampe dessinée dans une pente raide ou une falaise)
+  const geo=[];
+  for(const z of zones){if(z.dansGare)continue;
+    const w0=z.lat0!==undefined?z.lat0:-z.w/2,w1=z.lat0!==undefined?z.lat0+z.w:z.w/2;
+    z.poly=rect(z.lon,z.lat,z.az,z.a0,z.a1,w0,w1);
+    z.ech=[0,2,4,6].map(i=>C.Cartographic.fromDegrees(z.poly[i],z.poly[i+1]));geo.push(...z.ech);}
+  try{ if(geo.length&&!(tp instanceof C.EllipsoidTerrainProvider))await C.sampleTerrainMostDetailed(tp,geo); }catch(e){}
+  for(const z of zones){
+    const repereGare=(txt)=>{const lab=E.add({position:C.Cartesian3.fromDegrees(z.lon,z.lat,z.h+4),label:{text:txt,
+        font:"bold 12px system-ui",fillColor:C.Color.WHITE,showBackground:true,backgroundColor:C.Color.fromCssColorString(z.c).withAlpha(0.9),
+        pixelOffset:new C.Cartesian2(0,z.c===COUL_EMBARQ?14:14),distanceDisplayCondition:new C.DistanceDisplayCondition(0,1500),disableDepthTestDistance:1500},
+        name:z.txt,description:`<p>${z.c===COUL_EMBARQ?"On monte":"On descend"} à l'intérieur de la gare.</p>`});
+      zonesR.push(lab);cablesR.push(lab);};
+    if(z.dansGare){repereGare(z.c===COUL_EMBARQ?"▲ Embarquement (dans la gare)":"▼ Débarquement (dans la gare)");continue;}
+    const hz=z.ech.map(c=>c.height).filter(Number.isFinite);
+    if(z.h!==undefined&&hz.length&&Math.max(...hz.map(v=>Math.abs(v-z.h)))>9){ // trop raide : repère sur la gare à la place
+      repereGare(z.c===COUL_EMBARQ?"▲ Embarquement":"▼ Débarquement");continue;}
+    const poly=z.poly;
+    const e=E.add({name:z.txt,description:`<p>${z.c===COUL_EMBARQ?"Zone où l'on prend la remontée":"Zone où l'on quitte la remontée"} (emplacement indicatif)</p>`,
+      polygon:{hierarchy:C.Cartesian3.fromDegreesArray(poly),material:C.Color.fromCssColorString(z.c).withAlpha(0.6),
+        classificationType:C.ClassificationType.TERRAIN}});
+    zonesR.push(e);cablesR.push(e);
+    // petite étiquette visible de près
+    const cx=(poly[0]+poly[2]+poly[4]+poly[6])/4,cy=(poly[1]+poly[3]+poly[5]+poly[7])/4;
+    const lab=E.add({position:C.Cartesian3.fromDegrees(cx,cy),label:{text:z.c===COUL_EMBARQ?"▲ Embarquement":"▼ Débarquement",
+      font:"bold 12px system-ui",fillColor:C.Color.WHITE,showBackground:true,backgroundColor:C.Color.fromCssColorString(z.c).withAlpha(0.9),
+      heightReference:C.HeightReference.CLAMP_TO_GROUND,pixelOffset:new C.Cartesian2(0,-8),
+      distanceDisplayCondition:new C.DistanceDisplayCondition(0,1500),disableDepthTestDistance:1500}});
+    zonesR.push(lab);cablesR.push(lab);
+  }
+  E.resumeEvents();
+}
+
+function appliquerReal(){
+  if(!pretR||!entR.pistes.length)return;
+  const C=Cesium;
+  for(const p of entR.pistes){
+    const col=C.Color.fromCssColorString(p.c).withAlpha(actif(p.dom)?1:.15);
+    p.ly.polyline.material=p.cul?new C.PolylineDashMaterialProperty({color:col,dashLength:18}):new C.ColorMaterialProperty(col);
+    p.cont.polyline.material=new C.ColorMaterialProperty(C.Color.fromCssColorString(DOMAINS[p.dom].couleur).withAlpha(sel.has(p.dom)?.9:0));
+  }
+  for(const k in entR.zones){const z=entR.zones[k];
+    z.poly.polygon.material=new C.ColorMaterialProperty(z.col.withAlpha(sel.has(k)?.18:(sel.size?.03:.08)));
+    z.bord.polyline.width=sel.has(k)?4:2;}
+}
+function visibleReal(){
+  if(!pretR)return;
+  const ck=id=>document.getElementById(id).checked;
+  // Zones des domaines masquées en 3D réaliste : leurs contours approximatifs coupent les villages
+  for(const k in entR.zones)entR.zones[k].poly.show=entR.zones[k].bord.show=false;
+  entR.bases.forEach(b=>b.show=ck("bases"));
+  cablesR.forEach(c=>c.show=ck("lifts"));
+  if(batR)batR.show=ck("bat3d")&&!!batR.style;
+}
+
+/* ---------- Neige qui tombe (décoratif, ne bloque pas les clics) ---------- */
+(function(){
+  const cv=document.getElementById("neige"),cx=cv.getContext("2d");let fl=[],on=true;
+  function taille(){cv.width=innerWidth;cv.height=innerHeight;
+    fl=Array.from({length:Math.round(innerWidth*innerHeight/9000)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,
+      r:1+Math.random()*2.5,v:.4+Math.random()*1.1,o:Math.random()*6.28}));}
+  function anim(){cx.clearRect(0,0,cv.width,cv.height);
+    if(on){cx.fillStyle="rgba(255,255,255,.85)";cx.shadowColor="rgba(120,150,190,.6)";cx.shadowBlur=2;
+      for(const f of fl){f.y+=f.v;f.o+=.01;f.x+=Math.sin(f.o)*.4;
+        if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width;}
+        cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.28);cx.fill();}}
+    requestAnimationFrame(anim);}
+  addEventListener("resize",taille);taille();anim();
+  document.getElementById("flocons").onchange=e=>on=e.target.checked;
+  if(MOBILE){document.getElementById("flocons").checked=false;on=false;} // économie de batterie
+})();
+
+boutons();
+function lancerChargement(){
+  const st=document.getElementById("status");
+  st.textContent="Chargement des pistes (OpenStreetMap)… cela peut prendre jusqu'à une minute la première fois.";
+  charger().then(construire).catch(e=>{
+    st.innerHTML=`<span class="err">Impossible de charger les pistes (${esc(e.message||e)}).</span>
+      <button id="reessai" style="margin-left:6px;cursor:pointer">Réessayer</button>`;
+    document.getElementById("reessai").onclick=lancerChargement;
+  });
+}
+majEtiquettes();
+lancerChargement();
+
+/* ---------- Position GPS ---------- */
+const GPS=(function(){
+  let watch=null,pos=null,suivre=true,premier=true,mk2=null,acc2=null,mk3=null,entPt=null,entAcc=null,dernierCam=null;
+  const info=document.getElementById("gpsInfo"),etat=document.getElementById("gpsEtat"),detail=document.getElementById("gpsDetail");
+  const bSuivre=document.getElementById("gpsSuivre");
+  // distance (m) d'un point à une polyligne [[lon,lat],...]
+  const KX=111320*Math.cos(46.1*Math.PI/180),KY=111320;
+  function distLigne(lon,lat,g){let best=1e12;
+    for(let i=1;i<g.length;i++){const ax=(g[i-1][0]-lon)*KX,ay=(g[i-1][1]-lat)*KY,bx=(g[i][0]-lon)*KX,by=(g[i][1]-lat)*KY;
+      const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;let t=l2?-(ax*dx+ay*dy)/l2:0;t=t<0?0:t>1?1:t;
+      const px=ax+t*dx,py=ay+t*dy,d=px*px+py*py;if(d<best)best=d;}
+    return Math.sqrt(best);}
+  function plusProche(feats,lon,lat){let m=null;
+    for(const f of feats){if(!f.properties.n)continue;const d=distLigne(lon,lat,f.geometry.coordinates);if(!m||d<m.d)m={f,d};}
+    return m;}
+  const fmtD=d=>d<1000?Math.round(d)+" m":(d/1000).toFixed(1)+" km";
+  async function altitudeSol(lon,lat){
+    if(!(modeReal&&pretR))return null;
+    let h=viewerR.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon,lat));
+    return h===undefined?null:h;}
+  function afficherMarqueurs(){
+    if(!pos)return;const {lat,lon,acc}=pos;
+    // 2D
+    if(!mk2){mk2=L.marker([lat,lon],{icon:L.divIcon({className:"",html:'<div class="gps-pt"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:2000,interactive:false}).addTo(map);
+      acc2=L.circle([lat,lon],{radius:acc,color:"#2563eb",weight:1,fillOpacity:.12,interactive:false}).addTo(map);}
+    else{mk2.setLatLng([lat,lon]);acc2.setLatLng([lat,lon]).setRadius(acc);}
+    // 3D simple
+    if(map3d&&typeof maplibregl!=="undefined"){
+      if(!mk3){const el=document.createElement("div");el.className="gps-pt";mk3=new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(map3d);}
+      else mk3.setLngLat([lon,lat]);}
+    // 3D réaliste
+    if(viewerR&&pretR){const C=Cesium;
+      if(!entPt){
+        entPt=viewerR.entities.add({name:"Ma position",position:new C.CallbackProperty(()=>C.Cartesian3.fromDegrees(pos.lon,pos.lat),false),
+          point:{pixelSize:16,color:C.Color.fromCssColorString("#2563eb"),outlineColor:C.Color.WHITE,outlineWidth:3,
+            heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+        entAcc=viewerR.entities.add({position:new C.CallbackProperty(()=>C.Cartesian3.fromDegrees(pos.lon,pos.lat),false),
+          ellipse:{semiMajorAxis:new C.CallbackProperty(()=>Math.max(5,pos.acc),false),semiMinorAxis:new C.CallbackProperty(()=>Math.max(5,pos.acc),false),
+            material:C.Color.fromCssColorString("#2563eb").withAlpha(0.18),classificationType:C.ClassificationType.TERRAIN}});
+      }}
+  }
+  function centrer(){
+    if(!pos)return;const {lat,lon}=pos;
+    if(modeReal&&pretR){
+      const C=Cesium,ici=C.Cartesian3.fromDegrees(lon,lat);
+      if(premier||!dernierCam){voirReal(lat,lon,900,premier?1.5:0.8);}
+      else{const d=C.Cartesian3.subtract(ici,dernierCam,new C.Cartesian3());           // déplace la caméra du même trajet
+        viewerR.camera.position=C.Cartesian3.add(viewerR.camera.position,d,new C.Cartesian3());}
+      dernierCam=ici;
+    }else if(mode3d&&map3d){map3d.easeTo({center:[lon,lat],zoom:premier?Math.max(map3d.getZoom(),14.5):map3d.getZoom(),duration:600});}
+    else map.setView([lat,lon],premier?Math.max(map.getZoom(),15):map.getZoom(),{animate:true});
+    premier=false;
+  }
+  async function majInfo(){
+    if(!pos)return;const {lat,lon,acc,alt}=pos;
+    const dedans=ZONE.contains([lat,lon]);
+    etat.textContent=dedans?"Vous êtes ici":"Vous êtes hors du domaine";
+    const parts=[`Précision ± ${Math.round(acc)} m`];
+    const hSol=await altitudeSol(lon,lat),h=alt??hSol;
+    if(h!=null)parts.push(`Altitude <b>${Math.round(h)} m</b>`);
+    if(donnees3d&&dedans){
+      const p=plusProche(donnees3d.pistes.features,lon,lat),r=plusProche(donnees3d.lifts.features.filter(f=>!PAS_UNE_LIGNE.has(f.properties.t)),lon,lat);
+      if(p)parts.push(`${p.d<40?"Sur":"Piste la plus proche :"} <b>${esc(p.f.properties.n)}</b>`+(p.d<40?"":` (${fmtD(p.d)})`));
+      if(r)parts.push(`Remontée : <b>${esc(libelle(r.f.properties.n,r.f.properties.t))}</b> (${fmtD(r.d)})`);
+    }
+    detail.innerHTML=parts.join(" · ");
+  }
+  function recu(p){
+    pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||30,alt:p.coords.altitude};
+    afficherMarqueurs();if(suivre)centrer();majInfo();
+    if(viewerR&&pretR)viewerR.scene.requestRender();
+  }
+  function erreur(e){
+    const m={1:"Accès à la position refusé. Autorisez la localisation pour ce site dans les réglages du navigateur.",
+      2:"Position introuvable (pas de signal GPS).",3:"Le GPS met trop de temps à répondre…"}[e.code]||"GPS indisponible.";
+    etat.textContent=m;if(e.code===1)arreter(true);}
+  function demarrer(){
+    info.hidden=false;document.body.classList.add("gps-on");document.getElementById("oGps").classList.add("actif");
+    suivre=true;premier=true;bSuivre.classList.add("on");
+    const sim=new URLSearchParams(location.search).get("gps"); // test sur PC : ?gps=46.0965,7.226
+    if(sim){const [la,lo]=sim.split(",").map(Number);recu({coords:{latitude:la,longitude:lo,accuracy:12,altitude:null}});return;}
+    if(!("geolocation" in navigator)){etat.textContent="Ce navigateur ne donne pas accès au GPS.";return;}
+    if(!window.isSecureContext){etat.textContent="Le GPS ne marche que sur une adresse https:// (ou localhost).";return;}
+    etat.textContent="Recherche du signal GPS…";detail.textContent="";
+    watch=navigator.geolocation.watchPosition(recu,erreur,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  }
+  function arreter(garderMsg){
+    if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;
+    document.getElementById("oGps").classList.remove("actif");document.body.classList.remove("gps-on");
+    if(!garderMsg)info.hidden=true;
+    if(mk2){map.removeLayer(mk2);map.removeLayer(acc2);mk2=acc2=null;}
+    if(mk3){mk3.remove();mk3=null;}
+    if(entPt){viewerR.entities.remove(entPt);viewerR.entities.remove(entAcc);entPt=entAcc=null;}
+    pos=null;dernierCam=null;
+  }
+  const lacher=()=>{if(suivre){suivre=false;bSuivre.classList.remove("on");}};
+  document.getElementById("btnGps").onclick=e=>{e.stopPropagation();
+    if(watch!==null||pos){suivre=true;bSuivre.classList.add("on");premier=true;centrer();}else demarrer();};
+  document.getElementById("gpsStop").onclick=()=>arreter();
+  bSuivre.onclick=()=>{suivre=!suivre;bSuivre.classList.toggle("on",suivre);if(suivre){dernierCam=null;centrer();}};
+  // si l'utilisateur déplace la carte lui-même, on arrête de suivre
+  map.on("dragstart",lacher);
+  return {
+    lacher,
+    modeChange(){ // après un changement de mode : recréer les marqueurs et recentrer
+      if(!pos)return;entPt=entAcc=null;dernierCam=null;premier=true;
+      setTimeout(()=>{afficherMarqueurs();if(suivre)centrer();majInfo();},800);},
+    surCarte3d(){map3d.on("dragstart",lacher);},
+    surReal(){const h=new Cesium.ScreenSpaceEventHandler(viewerR.scene.canvas);
+      for(const t of ["LEFT_DOWN","RIGHT_DOWN","MIDDLE_DOWN","WHEEL","PINCH_START"])h.setInputAction(lacher,Cesium.ScreenSpaceEventType[t]);}
+  };
+})();
+
+/* Mémoire hors-ligne : service worker (fichiers téléchargés) + cache des images d'hiver calculées */
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(e=>console.warn("Mémoire hors-ligne indisponible",e));
+async function majMemoire(){
+  const el=document.getElementById("memTaille");
+  if(!navigator.storage||!navigator.storage.estimate||location.protocol==="file:"){el.textContent="indisponible (page ouverte en double-clic)";return;}
+  const e=await navigator.storage.estimate();el.textContent=`${Math.round((e.usage||0)/1048576)} Mo utilisés`;
+}
+document.querySelectorAll(".outil")[1].querySelector("button").addEventListener("click",majMemoire);
+document.getElementById("memVider").onclick=async()=>{
+  for(const k of await caches.keys())if(k.startsWith("ski4v-"))await caches.delete(k);
+  majMemoire();
+};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{}); // évite que le navigateur l'efface
+/* ---------- Télécharger le domaine (carte 100 % hors-ligne) ---------- */
+const HORSLIGNE=(function(){
+  const BB=[7.10,46.02,7.44,46.24],Z_IMG=17,L_REL=16;
+  const PAR_SECONDE=8;      // rythme modéré vers swisstopo (usage raisonnable / « fair use »)
+  let actif=false,stop=false,verrou=null;
+  const bGo=document.getElementById("hlGo"),prog=document.getElementById("hlProg"),barre=document.getElementById("hlBarre"),txt=document.getElementById("hlTxt");
+  // zone utile : cases de 0,01° à moins de ~1,5 km d'une piste ou d'une remontée
+  function zonePistes(marge){
+    const cell=new Set();
+    for(const f of [...donnees3d.pistes.features,...donnees3d.lifts.features])for(const [lo,la] of f.geometry.coordinates)
+      for(let i=Math.floor((lo-marge)*100);i<=Math.floor((lo+marge)*100);i++)for(let j=Math.floor((la-marge)*100);j<=Math.floor((la+marge)*100);j++)cell.add(i+","+j);
+    return (w,s,e,n)=>{for(let i=Math.floor(w*100);i<=Math.floor(e*100);i++)for(let j=Math.floor(s*100);j<=Math.floor(n*100);j++)if(cell.has(i+","+j))return true;return false;};
+  }
+  // rythme : au plus PAR_SECONDE requêtes par seconde
+  let jetons=PAR_SECONDE,dernier=performance.now();
+  async function attendreTour(){
+    for(;;){const t=performance.now();jetons=Math.min(PAR_SECONDE,jetons+(t-dernier)/1000*PAR_SECONDE);dernier=t;
+      if(jetons>=1){jetons--;return;}await new Promise(r=>setTimeout(r,60));}
+  }
+  async function enCache(url){try{return !!(await caches.match(url,{ignoreVary:true}));}catch(e){return false;}}
+  async function listeTaches(){
+    const C=Cesium,proche=zonePistes(0.015),taches=[];
+    // a) images d'hiver calculées
+    const lon2x=(lo,z)=>Math.floor((lo+180)/360*2**z),lat2y=(la,z)=>Math.floor((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*2**z);
+    const x2lon=(x,z)=>x/2**z*360-180,y2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
+    for(let z=8;z<=Z_IMG;z++)for(let x=lon2x(BB[0],z);x<=lon2x(BB[2],z);x++)for(let y=lat2y(BB[3],z);y<=lat2y(BB[1],z);y++){
+      if(z>=15&&!proche(x2lon(x,z),y2lat(y+1,z),x2lon(x+1,z),y2lat(y,z)))continue;
+      taches.push({t:"img",x,y,z});}
+    // b) relief
+    const tp=viewerR.scene.terrainProvider,ts=tp.tilingScheme,D=C.Math.toDegrees;
+    if(tp.requestTileGeometry&&!(tp instanceof C.EllipsoidTerrainProvider))
+      for(let L=0;L<=L_REL;L++){const a=ts.positionToTileXY(C.Cartographic.fromDegrees(BB[0],BB[3]),L),b=ts.positionToTileXY(C.Cartographic.fromDegrees(BB[2],BB[1]),L);
+        for(let x=a.x;x<=b.x;x++)for(let y=a.y;y<=b.y;y++){const r=ts.tileXYToRectangle(x,y,L);
+          if(L>=15&&!proche(D(r.west),D(r.south),D(r.east),D(r.north)))continue;
+          if(tp.getTileDataAvailable(x,y,L)===false)continue;taches.push({t:"rel",x,y,L});}}
+    // c) bâtiments swissBUILDINGS3D près des pistes (gares)
+    const pb=zonePistes(0.002);
+    async function parcourir(url){await attendreTour();const j=await (await fetch(url)).json();await noeud(j.root,url);}
+    async function noeud(n,base){
+      const bv=n.boundingVolume;let w,s,e,no;
+      if(bv.region)[w,s,e,no]=bv.region.slice(0,4).map(D);
+      else if(bv.box){const b=bv.box,g=C.Cartographic.fromCartesian(new C.Cartesian3(b[0],b[1],b[2])),r=Math.hypot(b[3],b[4],b[5])+Math.hypot(b[6],b[7],b[8]);
+        const lo=D(g.longitude),la=D(g.latitude);w=lo-r/77000;e=lo+r/77000;s=la-r/111000;no=la+r/111000;}
+      if(w!==undefined&&(e<BB[0]||w>BB[2]||no<BB[1]||s>BB[3]||!pb(w-.0015,s-.001,e+.0015,no+.001)))return;
+      if(n.content&&n.content.uri){const u=new URL(n.content.uri,base);u.searchParams.set("app","ski4v");
+        if(u.pathname.endsWith(".json"))await parcourir(u.href);else taches.push({t:"url",u:u.href});}
+      for(const ch of n.children||[])await noeud(ch,base);
+    }
+    try{await parcourir(SWISS3D+"ch.swisstopo.swissbuildings3d.3d/v1/tileset.json?app=ski4v");}catch(e){console.warn("liste bâtiments",e);}
+    // d) fichiers déjà utilisés par la page (bibliothèque 3D, ses images et programmes) et l'application elle-même
+    const vus=new Set(performance.getEntriesByType("resource").map(e=>e.name).filter(u=>/cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/.test(u)));
+    for(const u of ["./","index.html","manifest.webmanifest","sw.js","donnees/neige_20260227.png","donnees/neige_20260227.json",
+                    "donnees/icone-192.png","donnees/icone-180.png","donnees/icone-512.png"])vus.add(new URL(u,location.href).href);
+    for(const u of vus)taches.unshift({t:"url",u,local:u.startsWith(location.origin)});
+    return taches;
+  }
+  async function faire(tc){
+    if(tc.t==="img"){if(await MODELE.existe(tc.x,tc.y,tc.z))return;await attendreTour();await MODELE.generer(tc.x,tc.y,tc.z);}
+    else if(tc.t==="rel"){
+      const tp=viewerR.scene.terrainProvider;
+      for(let essai=0;essai<3;essai++){
+        await attendreTour();
+        const p=tp.requestTileGeometry(tc.x,tc.y,tc.L,new Cesium.Request({throttle:false}));
+        if(p){await p;return;} await new Promise(r=>setTimeout(r,200));}
+    }else{
+      if(!tc.local&&await enCache(tc.u))return;
+      if(!tc.local)await attendreTour();
+      const r=await fetch(tc.u,{cache:"reload"});if(!r.ok)throw new Error("HTTP "+r.status);await r.arrayBuffer();
+    }
+  }
+  const fmt=s=>s<90?Math.round(s)+" s":s<5400?Math.round(s/60)+" min":(s/3600).toFixed(1)+" h";
+  async function lancer(){
+    if(actif){stop=true;bGo.textContent="Arrêt en cours…";return;}
+    if(location.protocol==="file:"){alert("Ouvrez la carte par son adresse (https://… ou « Lancer la carte.bat »), pas en double-clic.");return;}
+    if(!navigator.serviceWorker||!navigator.serviceWorker.controller){
+      alert("La mémoire hors-ligne n'est pas encore active dans ce navigateur. Rechargez la page une fois, puis réessayez.");return;}
+    if(!(modeReal&&pretR)){afficher("real");}
+    actif=true;stop=false;bGo.classList.add("pause");bGo.textContent="Préparation…";prog.hidden=false;txt.textContent="Préparation de la liste…";
+    try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch(e){}
+    try{if(navigator.wakeLock)verrou=await navigator.wakeLock.request("screen");}catch(e){} // écran allumé pendant le téléchargement
+    try{
+      for(let i=0;i<120&&!(pretR&&donnees3d&&window.MODELE);i++)await new Promise(r=>setTimeout(r,500));
+      if(!(pretR&&donnees3d&&window.MODELE))throw new Error("la 3D réaliste n'est pas prête");
+      const taches=await listeTaches(),N=taches.length;let fait=0,erreurs=0;const t0=performance.now();
+      bGo.textContent="Mettre en pause";
+      let i=0;
+      const ouvrier=async()=>{while(!stop&&i<N){const tc=taches[i++];
+        try{await faire(tc);}catch(e){erreurs++;}
+        fait++;
+        if(fait%5===0||fait===N){const p=fait/N,dt=(performance.now()-t0)/1000;barre.style.width=(p*100).toFixed(1)+"%";
+          txt.textContent=`${(p*100).toFixed(1)} % · ${fait.toLocaleString("fr-CH")} / ${N.toLocaleString("fr-CH")}`+(fait>30&&p<1?` · reste ≈ ${fmt(dt/fait*(N-fait))}`:"")+(erreurs?` · ${erreurs} à reprendre`:"");}}};
+      await Promise.all([ouvrier(),ouvrier(),ouvrier(),ouvrier()]);
+      if(stop)txt.textContent+=" — en pause (relancez pour continuer)";
+      else{txt.textContent=erreurs?`Terminé, sauf ${erreurs} éléments : relancez pour les reprendre.`:"✔ Domaine téléchargé : la carte marche hors-ligne.";barre.style.width="100%";
+        try{localStorage.setItem("ski4v_horsligne",JSON.stringify({t:Date.now(),n:N,erreurs}));}catch(e){}}
+    }catch(e){txt.textContent="Interrompu : "+(e.message||e)+". Relancez pour continuer.";}
+    actif=false;bGo.classList.remove("pause");
+    bGo.textContent=stop?"Reprendre le téléchargement":"Mettre à jour / compléter";
+    try{verrou&&verrou.release();}catch(e){}verrou=null;majMemoire();
+  }
+  bGo.onclick=lancer;
+  try{const d=JSON.parse(localStorage.getItem("ski4v_horsligne")||"null");
+    if(d){bGo.textContent="Mettre à jour / compléter";prog.hidden=false;barre.style.width="100%";
+      txt.textContent=`Téléchargé le ${new Date(d.t).toLocaleDateString("fr-CH")}`+(d.erreurs?` (${d.erreurs} manquants)`:"");}}catch(e){}
+  return {lancer,liste:listeTaches};
+})();
+
+// Mode de départ : 3D réaliste. Ouverte en double-clic (file://), la 3D réaliste ne peut pas fonctionner -> carte 2D.
+if(location.protocol!=="file:")afficher("real");
+</script>
+</body>
+</html>
