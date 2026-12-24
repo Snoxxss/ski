@@ -335,7 +335,7 @@
   <ul class="ch-etapes">
     <li id="chPistes"><b></b>Pistes et remontées</li>
     <li id="chRelief" class="att"><b></b>Relief 3D (swisstopo)</li>
-    <li id="chImage" class="att"><b></b>Image du sol</li>
+    <li id="chImage" class="att"><b></b><span> Image du sol</span></li>
   </ul>
   <div class="ch-astuce" id="chAstuce"></div>
   <button id="chPasser">Afficher la carte maintenant</button>
@@ -518,12 +518,13 @@ const CHARGE=(function(){
     setTimeout(()=>{el.classList.add("fini");setTimeout(()=>el.remove(),600);},350);}
   passer.onclick=terminer;
   setTimeout(()=>passer.classList.add("vu"),7000);   // si c'est long : on peut passer
-  setTimeout(terminer,MOBILE_TOT?25000:60000);         // sécurité (réseau lent)
+  setTimeout(terminer,MOBILE_TOT?45000:60000);         // sécurité (réseau lent)
   // si l'appli ne démarre pas en 3D réaliste, seules les pistes comptent
   setTimeout(()=>{if(typeof modeReal!=="undefined"&&!modeReal&&!(typeof viewerR!=="undefined"&&viewerR)){fait.relief=fait.image=true;maj();}},4000);
-  return {ok(k){fait[k]=true;if(k==="relief"&&MOBILE_TOT)setTimeout(()=>{fait.image=true;maj();},3000);maj();},
+  return {ok(k){fait[k]=true;maj();},
     tuiles(n){if(fini||!fait.relief)return;if(n>maxT)maxT=n;if(n>0)tVu=true;
-      if(tVu&&(n===0||(maxT>20&&n<=maxT*0.1))){fait.image=true;maj();}/* presque tout chargé : on montre la carte */else maj(maxT?1-n/maxT:0);}};
+      const li=document.getElementById("chImage");if(li&&!fait.image)li.lastChild.textContent=n>0?` Image du sol (${n} restantes)`:" Image du sol";
+      if(tVu&&(n===0||(maxT>20&&n<=maxT*(MOBILE_TOT?0.15:0.1)))){fait.image=true;maj();}/* presque tout chargé : on montre la carte */else maj(maxT?1-n/maxT:0);}};
 })();
 /* ---------- Domaines : points d'ancrage approximatifs (lat, lon) ----------
    Chaque piste est rattachée au domaine dont un point d'ancrage est le plus proche.
@@ -1659,6 +1660,9 @@ async function initReal(c){
       const rendre=()=>{sc.requestRender();setTimeout(()=>sc.requestRender(),400);};
       for(const ev of ["click","change","input","touchend"])document.addEventListener(ev,rendre,{passive:true});
       viewerR.selectedEntityChanged.addEventListener(rendre);
+      // Pendant un chargement (relief, image, bâtiments), on continue de redessiner ~5 fois/s :
+      // sinon les tuiles ne se chargent que lorsqu'on touche l'écran. Dès que tout est chargé, on s'arrête.
+      setInterval(()=>{if(!sc.globe.tilesLoaded||(batR&&batR.show&&!batR.tilesLoaded))sc.requestRender();},200);
       // allègements téléphone : moins de pixels et de détail, pas de ciel étoilé, de soleil ni de lune dessinés
       viewerR.resolutionScale=0.8;sc.globe.maximumScreenSpaceError=4;
       sc.skyBox.show=false;sc.sun.show=false;sc.moon.show=false;
