@@ -123,6 +123,28 @@
   .poi-mk{display:grid;place-items:center;width:24px;height:24px;border-radius:5px;color:#fff;font:700 13px/1 system-ui;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer}
   .numrm{display:inline-block;min-width:26px;text-align:center;color:#fff;border-radius:4px;padding:0 4px;margin-right:7px;font-size:12px}
 
+
+  /* Ma journée */
+  #oJour.actif>button{background:#7c3aed;color:#fff}
+  #oJour .menu{width:310px;max-height:calc(100vh - 80px);overflow:auto}
+  .jr-etat{display:flex;align-items:center;gap:8px;padding:2px 14px 8px;color:var(--doux)}
+  .jr-etat i{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}
+  .jr-etat.rec i{background:#dc2626;animation:jrClign 1.2s infinite}
+  .jr-etat.rec{color:#b91c1c;font-weight:600}
+  @keyframes jrClign{50%{opacity:.25}}
+  .jr-grille{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 12px 8px}
+  .jr-grille div{background:var(--survol);border-radius:8px;padding:7px 6px;text-align:center}
+  .jr-grille b{display:block;font-size:16px;font-weight:700;color:var(--txt)}
+  .jr-grille span{font-size:10.5px;color:var(--doux)}
+  .jr-btn{background:#7c3aed!important}.jr-btn.stop{background:#dc2626!important}
+  .jr-act{display:flex;gap:6px;padding:2px 14px 8px}
+  .jr-act button{flex:1;border:1px solid var(--ligne);background:#fff;border-radius:8px;padding:6px 4px;cursor:pointer;font-size:12px}
+  .jr-act button:hover{background:var(--survol)}.jr-act button.on{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}
+  .jr-liste{padding:0 14px 6px;display:flex;flex-wrap:wrap;gap:5px}
+  .jr-liste span{background:#eef2ff;border-radius:6px;padding:2px 7px;font-size:12px}
+  .jr-jour{display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer}
+  .jr-jour:hover{background:var(--survol)}.jr-jour.on{background:#ede9fe}
+  .jr-jour span{flex:1}.jr-jour small{color:var(--doux)}
   /* Position GPS */
   #gpsInfo{left:50%;bottom:16px;transform:translateX(-50%);padding:9px 12px;min-width:280px;max-width:min(520px,calc(100vw - 24px))}
   .gps-l1{display:flex;align-items:center;gap:8px}
@@ -168,6 +190,7 @@
           border-radius:16px;padding:10px 0 14px;box-shadow:0 -4px 24px rgba(15,23,42,.25)}
     .menu::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#d1d5db;margin:0 auto 6px}
     .ligne{padding:11px 16px}
+    #oJour .menu{width:auto;max-height:72vh}
     .inter{width:40px;height:22px}.inter::after{width:18px;height:18px}.inter:checked::after{left:20px}
     #tiroir{top:auto;left:0;right:0;bottom:0;width:auto;height:68vh;border-radius:16px 16px 0 0;transform:translateY(calc(100% + 20px));
             padding-bottom:env(safe-area-inset-bottom)}
@@ -295,6 +318,26 @@
   </div>
   <div class="outil" id="oGps">
     <button id="btnGps" data-bulle="Ma position (GPS)" aria-label="Ma position GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
+  </div>
+  <div class="outil" id="oJour">
+    <button data-bulle="Ma journée de ski" aria-label="Ma journée de ski"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 4-7 5 9"/><path d="M3 21h18"/></svg></button>
+    <div class="menu carte">
+      <h3>Ma journée</h3>
+      <div class="jr-etat" id="jrEtat"><i></i><span>Pas d'enregistrement en cours</span></div>
+      <div class="jr-grille">
+        <div><b id="jrKm">0</b><span>km skiés</span></div>
+        <div><b id="jrDen">0</b><span>m descendus</span></div>
+        <div><b id="jrVmax">–</b><span>vitesse max</span></div>
+        <div><b id="jrRmN">0</b><span>remontées</span></div>
+        <div><b id="jrDesc">0</b><span>descentes</span></div>
+        <div><b id="jrDur">0:00</b><span>durée</span></div>
+      </div>
+      <div class="bloc"><button id="jrGo" class="hl-btn jr-btn">Démarrer l'enregistrement</button>
+        <small class="hl-aide" id="jrAide">Garde l'écran allumé : un site web ne reçoit plus le GPS quand le téléphone est verrouillé.</small></div>
+      <div class="jr-act"><button id="jrVoir" class="on">Trace sur la carte</button><button id="jrGpx">Export GPX</button><button id="jrSuppr">Effacer</button></div>
+      <h3>Remontées prises</h3><div class="jr-liste" id="jrRm"><small class="rien" style="padding:0">Aucune pour l'instant</small></div>
+      <h3>Jours enregistrés</h3><div id="jrJours"><div class="rien">Aucun</div></div>
+    </div>
   </div>
   <div class="outil">
     <button id="maStation" data-bulle="Ma station : Le Châble" aria-label="Aller à ma station"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
@@ -1983,8 +2026,9 @@ const GPS=(function(){
     detail.innerHTML=parts.join(" · ");
   }
   function recu(p){
-    pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||30,alt:p.coords.altitude};
+    pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||30,alt:p.coords.altitude,v:p.coords.speed};
     afficherMarqueurs();if(suivre)centrer();majInfo();
+    if(typeof JOURNEE!=="undefined")JOURNEE.point(pos,p.timestamp||Date.now());
     if(viewerR&&pretR)viewerR.scene.requestRender();
   }
   function erreur(e){
@@ -2009,6 +2053,7 @@ const GPS=(function(){
     if(mk3){mk3.remove();mk3=null;}
     if(entPt){viewerR.entities.remove(entPt);viewerR.entities.remove(entAcc);entPt=entAcc=null;}
     pos=null;dernierCam=null;
+    if(typeof JOURNEE!=="undefined")JOURNEE.gpsArrete();
   }
   const lacher=()=>{if(suivre){suivre=false;bSuivre.classList.remove("on");}};
   document.getElementById("btnGps").onclick=e=>{e.stopPropagation();
@@ -2020,7 +2065,9 @@ const GPS=(function(){
   return {
     position:()=>pos,
     lacher,
+    demarrer,actif:()=>watch!==null||!!pos,
     modeChange(){ // après un changement de mode : recréer les marqueurs et recentrer
+      if(typeof JOURNEE!=="undefined")setTimeout(JOURNEE.redessiner,900);
       if(!pos)return;entPt=entAcc=null;dernierCam=null;premier=true;
       setTimeout(()=>{afficherMarqueurs();if(suivre)centrer();majInfo();},800);},
     surCarte3d(){map3d.on("dragstart",lacher);},
@@ -2029,6 +2076,139 @@ const GPS=(function(){
   };
 })();
 
+
+/* ---------- Ma journée : enregistrement de la trace GPS et statistiques (tout reste sur l'appareil) ---------- */
+const JOURNEE=(function(){
+  const KX=111320*Math.cos(46.1*Math.PI/180),KY=111320,$=id=>document.getElementById(id);
+  const auj=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+  const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}};
+  const ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
+  let jour=auj(),pts=lire("ski4v_jour_"+jour,[]),enr=false,vu=jour,voir=true,st=null,verrouEcran=null,aSauver=0;
+  // projection d'un point sur une polyligne [[lon,lat],...] : distance (m), position le long (m), longueur (m)
+  function proj(lon,lat,g){let best=1e12,s=0,acc=0,sBest=0;
+    for(let i=1;i<g.length;i++){const ax=(g[i-1][0]-lon)*KX,ay=(g[i-1][1]-lat)*KY,bx=(g[i][0]-lon)*KX,by=(g[i][1]-lat)*KY;
+      const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,l=Math.sqrt(l2);let t=l2?-(ax*dx+ay*dy)/l2:0;t=t<0?0:t>1?1:t;
+      const px=ax+t*dx,py=ay+t*dy,d=px*px+py*py;if(d<best){best=d;sBest=acc+t*l;}acc+=l;}
+    return {d:Math.sqrt(best),s:sBest,L:acc};}
+  const dist=(a,b)=>Math.hypot((a[2]-b[2])*KX,(a[1]-b[1])*KY);
+  let lignes=null;const remontees=()=>lignes||(donnees3d?(lignes=donnees3d.lifts.features.filter(f=>!PAS_UNE_LIGNE.has(f.properties.t)&&f.geometry.coordinates.length>1)):[]);
+  function etatVide(){return {km:0,denD:0,denM:0,vmax:0,dur:0,desc:0,run:0,rm:[],ref:null,der:null,vs:[],cur:null};}
+  // ajoute un point [t,lat,lon,alt,acc,v] à l'état (calcul au fil de l'eau)
+  function avancer(S,p){
+    const [t,la,lo,al]=p,prec=S.der;S.der=p;
+    // dénivelé avec un seuil de 6 m (le GPS « tremble » en altitude)
+    if(al!=null){if(S.ref==null)S.ref=al;else if(al-S.ref>6){S.denM+=al-S.ref;S.ref=al;}else if(S.ref-al>6){S.denD+=S.ref-al;S.ref=al;}}
+    // remontée la plus proche (à moins de 35 m de son câble)
+    let pr=null;for(const f of remontees()){const r=proj(lo,la,f.geometry.coordinates);if(r.d<35&&(!pr||r.d<pr.d))pr={f,...r};}
+    let monte=false; // en train d'avancer vers le haut d'une remontée : ce n'est pas du ski
+    if(pr){
+      if(!S.cur||S.cur.f!==pr.f||t-S.cur.fin>60000)S.cur={f:pr.f,L:pr.L,dep:pr.s,s:pr.s,debut:t,fin:t,compte:false};
+      const c=S.cur;monte=pr.s>c.s+2;c.s=pr.s;c.fin=t;
+      if(pr.s<c.dep)c.dep=pr.s;
+      if(!c.compte&&pr.s-c.dep>0.6*c.L&&t-c.debut>40000){ // plus de 60 % de la ligne parcourue vers le haut, en plus de 40 s
+        c.compte=true;const n=c.f.properties.n;S.rm.push({n:libelle(n,c.f.properties.t),num:numero(n),t:c.debut});
+        if(S.run>300)S.desc++;S.run=0;}
+    }else if(S.cur&&t-S.cur.fin>60000)S.cur=null;
+    if(!prec)return;
+    const dt=(t-prec[0])/1000;if(dt<=0)return;if(dt<180)S.dur+=dt;
+    if(monte){S.vs=[];return;}
+    const d=dist(prec,p),v=d/dt*3.6;
+    if(dt>=1.5&&v>3&&v<150){S.km+=d/1000;S.run+=d;
+      if((p[4]||99)<=25&&(prec[4]||99)<=25){S.vs.push(v);if(S.vs.length>3)S.vs.shift();
+        if(S.vs.length===3){const m=[...S.vs].sort((a,b)=>a-b)[1];if(m>S.vmax)S.vmax=m;}}}
+  }
+  function calculer(liste){const S=etatVide();for(const p of liste)avancer(S,p);return S;}
+  const total=S=>({...S,desc:S.desc+(S.run>300?1:0)});
+  /* ----- affichage ----- */
+  const fDur=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+":"+String(m).padStart(2,"0");};
+  function majPanneau(){
+    const liste=vu===jour?pts:lire("ski4v_jour_"+vu,[]),S=total(vu===jour&&st?st:calculer(liste));
+    $("jrKm").textContent=S.km<10?S.km.toFixed(1):Math.round(S.km);
+    $("jrDen").textContent=Math.round(S.denD).toLocaleString("fr-CH");
+    $("jrVmax").textContent=S.vmax?Math.round(S.vmax)+" km/h":"–";
+    $("jrRmN").textContent=S.rm.length;$("jrDesc").textContent=S.desc;$("jrDur").textContent=fDur(S.dur);
+    const e=$("jrEtat");e.classList.toggle("rec",enr&&vu===jour);
+    e.querySelector("span").textContent=vu!==jour?"Journée du "+new Date(vu+"T12:00").toLocaleDateString("fr-CH",{weekday:"long",day:"numeric",month:"long"})
+      :enr?(GPS.position()?"Enregistrement en cours · "+liste.length+" points":"Enregistrement : recherche du GPS…")
+      :liste.length?"En pause · "+liste.length+" points enregistrés":"Pas d'enregistrement en cours";
+    const b=$("jrGo");b.hidden=vu!==jour;b.classList.toggle("stop",enr);
+    b.textContent=enr?"Mettre en pause":liste.length?"Reprendre l'enregistrement":"Démarrer l'enregistrement";
+    $("jrRm").innerHTML=S.rm.length?S.rm.map(r=>`<span title="${new Date(r.t).toLocaleTimeString("fr-CH",{hour:"2-digit",minute:"2-digit"})}">${esc(r.n)}</span>`).join("")
+      :'<small class="rien" style="padding:0">Aucune pour l\'instant</small>';
+    const jours=lire("ski4v_jours",[]).filter(d=>d!==jour||pts.length);
+    $("jrJours").innerHTML=jours.length?jours.slice().reverse().map(d=>{const L=d===jour?pts:lire("ski4v_jour_"+d,[]),T=total(d===jour&&st?st:calculer(L));
+      return `<div class="jr-jour${d===vu?" on":""}" data-d="${d}"><span>${d===jour?"Aujourd'hui":new Date(d+"T12:00").toLocaleDateString("fr-CH",{day:"numeric",month:"short",year:"numeric"})}</span><small>${T.km.toFixed(1)} km · ${T.rm.length} rem.</small></div>`;}).join("")
+      :'<div class="rien">Aucun</div>';
+    document.querySelectorAll(".jr-jour").forEach(el=>el.onclick=()=>{vu=el.dataset.d;majPanneau();redessiner(true);});
+    document.getElementById("oJour").classList.toggle("actif",enr);
+  }
+  /* ----- trace sur la carte (2D, 3D, 3D réaliste) ----- */
+  let ly2=null,entT=null,dernierDessin=0;
+  function redessiner(cadrerAussi){
+    const liste=(vu===jour?pts:lire("ski4v_jour_"+vu,[])).filter(p=>(p[4]||0)<=40),ll=liste.map(p=>[p[1],p[2]]);
+    if(ly2){map.removeLayer(ly2);ly2=null;}
+    if(voir&&ll.length>1)ly2=L.polyline(ll,{color:"#7c3aed",weight:4,opacity:.9,interactive:false}).addTo(map);
+    if(map3d&&map3d.isStyleLoaded&&map3d.isStyleLoaded()){
+      const gj={type:"FeatureCollection",features:voir&&ll.length>1?[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:ll.map(([a,b])=>[b,a])}}]:[]};
+      if(map3d.getSource("trace"))map3d.getSource("trace").setData(gj);
+      else{map3d.addSource("trace",{type:"geojson",data:gj});map3d.addLayer({id:"trace",type:"line",source:"trace",paint:{"line-color":"#7c3aed","line-width":4,"line-opacity":.9}});}}
+    if(viewerR&&pretR){if(entT){viewerR.entities.remove(entT);entT=null;}
+      if(voir&&ll.length>1)entT=viewerR.entities.add({name:"Ma trace",polyline:{positions:Cesium.Cartesian3.fromDegreesArray(ll.flatMap(([a,b])=>[b,a])),
+        width:4,material:Cesium.Color.fromCssColorString("#7c3aed"),clampToGround:true}});
+      viewerR.scene.requestRender();}
+    if(cadrerAussi===true&&ll.length>1)cadrer(L.latLngBounds(ll),15);
+    dernierDessin=Date.now();
+  }
+  /* ----- écran allumé pendant l'enregistrement ----- */
+  async function garderEcran(v){
+    try{if(v&&"wakeLock" in navigator&&!verrouEcran&&document.visibilityState==="visible"){verrouEcran=await navigator.wakeLock.request("screen");verrouEcran.addEventListener("release",()=>verrouEcran=null);}
+      if(!v&&verrouEcran){await verrouEcran.release();verrouEcran=null;}}catch(e){}}
+  document.addEventListener("visibilitychange",()=>{if(enr)garderEcran(true);});
+  /* ----- enregistrement ----- */
+  function sauver(){
+    if(!ecrire("ski4v_jour_"+jour,pts))$("jrAide").textContent="Mémoire du navigateur pleine : la trace n'est plus sauvegardée.";
+    const j=lire("ski4v_jours",[]);if(pts.length&&!j.includes(jour)){j.push(jour);ecrire("ski4v_jours",j);}
+    aSauver=0;}
+  function changerJour(){const a=auj();if(a!==jour){if(pts.length)sauver();jour=vu=a;pts=lire("ski4v_jour_"+jour,[]);st=calculer(pts);}}
+  function point(p,t){
+    if(!enr)return;changerJour();
+    if(p.acc>40)return; // trop imprécis
+    let al=p.alt;
+    if(viewerR&&pretR){const h=viewerR.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(p.lon,p.lat));if(h!==undefined)al=h;} // relief : plus fiable que l'altitude GPS
+    const q=[Math.round(t),+p.lat.toFixed(6),+p.lon.toFixed(6),al==null?null:Math.round(al),Math.round(p.acc)];
+    const der=pts[pts.length-1];
+    if(der&&dist(der,q)<4&&q[0]-der[0]<30000)return; // immobile : on ne garde pas tous les points
+    pts.push(q);if(!st)st=calculer(pts.slice(0,-1));avancer(st,q);
+    if(++aSauver>=5)sauver();
+    if(vu===jour){majPanneau();if(Date.now()-dernierDessin>(modeReal?15000:4000))redessiner();}
+  }
+  function demarrer(){
+    if(!donnees3d){$("jrAide").textContent="Patiente un instant : les pistes sont en cours de chargement.";return;}
+    changerJour();vu=jour;enr=true;ecrire("ski4v_enr",jour);st=calculer(pts);
+    if(!GPS.actif())GPS.demarrer();garderEcran(true);majPanneau();redessiner();}
+  function pause(){enr=false;try{localStorage.removeItem("ski4v_enr");}catch(e){}sauver();garderEcran(false);majPanneau();}
+  $("jrGo").onclick=()=>enr?pause():demarrer();
+  $("jrVoir").onclick=()=>{voir=!voir;$("jrVoir").classList.toggle("on",voir);redessiner(voir);};
+  $("jrSuppr").onclick=()=>{
+    const d=vu,lib=d===jour?"d'aujourd'hui":"du "+new Date(d+"T12:00").toLocaleDateString("fr-CH");
+    if(!confirm(`Effacer la trace ${lib} ? Elle ne pourra pas être récupérée.`))return;
+    try{localStorage.removeItem("ski4v_jour_"+d);}catch(e){}
+    ecrire("ski4v_jours",lire("ski4v_jours",[]).filter(x=>x!==d));
+    if(d===jour){pts=[];st=etatVide();if(enr)pause();}
+    vu=jour;majPanneau();redessiner();};
+  $("jrGpx").onclick=()=>{
+    const liste=vu===jour?pts:lire("ski4v_jour_"+vu,[]);if(!liste.length){alert("Aucune trace à exporter.");return;}
+    const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ski 4 Vallées" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>Ski 4 Vallées – ${vu}</name><trkseg>\n`+
+      liste.map(p=>`<trkpt lat="${p[1]}" lon="${p[2]}">${p[3]!=null?`<ele>${p[3]}</ele>`:""}<time>${new Date(p[0]).toISOString()}</time></trkpt>`).join("\n")+`\n</trkseg></trk>\n</gpx>\n`;
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([x],{type:"application/gpx+xml"}));a.download=`ski-4vallees-${vu}.gpx`;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);};
+  document.querySelector("#oJour>button").addEventListener("click",()=>{vu=jour;majPanneau();});
+  // reprise automatique si l'enregistrement était en cours aujourd'hui (rechargement de la page)
+  const reprendre=()=>{if(lire("ski4v_enr",null)===jour)demarrer();else{try{localStorage.removeItem("ski4v_enr");}catch(e){}majPanneau();redessiner();}};
+  (function attendre(){donnees3d?reprendre():setTimeout(attendre,1000);})();
+  return {point,redessiner:()=>redessiner(),gpsArrete(){if(enr)pause();},
+    _test(liste){pts=[];st=etatVide();enr=true;for(const p of liste)point(p,p.t);enr=false;return total(st);}};
+})();
 /* Mémoire hors-ligne : service worker (fichiers téléchargés) + cache des images d'hiver calculées */
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(e=>console.warn("Mémoire hors-ligne indisponible",e));
 async function majMemoire(){
