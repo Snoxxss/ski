@@ -303,7 +303,10 @@
     .dom{padding:6px 11px;flex:none}
     /* menus et recherche : s'arrêtent sous la colonne d'outils */
     .menu{max-height:calc(100vh - var(--barre) - 24px - env(safe-area-inset-top))!important}
-    #tiroir{height:min(68vh,calc(100vh - var(--barre) - 20px - env(safe-area-inset-top)))}
+    /* recherche : prend tout l'écran (le × en haut la ferme) */
+    #tiroir{top:0!important;bottom:0;height:100vh;height:100dvh;border-radius:0!important;padding-top:env(safe-area-inset-top);z-index:1200!important}
+    #tiroir header{padding-top:12px}
+    #fermerTiroir{width:40px;height:40px;font-size:24px}
     /* message d'état : une ligne, au-dessus de l'échelle */
     #status{bottom:calc(66px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:5px 12px}
     body.gps-on #status{bottom:calc(158px + env(safe-area-inset-bottom))}
