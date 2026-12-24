@@ -1750,17 +1750,30 @@ async function gardeSol(){
 }
 
 function basesReal(){
+  // Les stations sont placées à leur vraie altitude (relief swisstopo). Avant, elles étaient « collées au sol » :
+  // tant que le relief n'était pas chargé (fréquent sur téléphone), elles restaient au niveau de la mer et
+  // apparaissaient sous la carte.
   const C=Cesium,rouge=C.Color.fromCssColorString("#d7263d"),bleu=C.Color.fromCssColorString("#123a63");
+  const ents=[];
   for(const b of BASES){
-    entR.bases.push(viewerR.entities.add({name:b.nom,description:`<p>${b.info}</p>`,
-      position:C.Cartesian3.fromDegrees(b.lon,b.lat),
+    const e=viewerR.entities.add({name:b.nom,description:`<p>${b.info}</p>`,show:false,
+      position:C.Cartesian3.fromDegrees(b.lon,b.lat,0),
       point:{pixelSize:b.moi?18:10,color:b.moi?rouge:C.Color.WHITE,outlineColor:b.moi?C.Color.WHITE:bleu,outlineWidth:3,
-        heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+        disableDepthTestDistance:Number.POSITIVE_INFINITY},
       label:{text:b.moi?"⭐ Ma station":b.nom,font:b.moi?"bold 15px system-ui":"12px system-ui",
         fillColor:b.moi?rouge:bleu,outlineColor:C.Color.WHITE,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,
-        verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,-14),
-        heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
+        verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,-14),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+    entR.bases.push(e);ents.push([b,e]);
   }
+  const placer=async()=>{
+    const pts=BASES.map(b=>C.Cartographic.fromDegrees(b.lon,b.lat));
+    try{await C.sampleTerrainMostDetailed(viewerR.scene.terrainProvider,pts);}catch(err){try{await C.sampleTerrain(viewerR.scene.terrainProvider,11,pts);}catch(e2){}}
+    ents.forEach(([b,e],i)=>{const h=pts[i].height;
+      if(Number.isFinite(h)&&h>200){e.position=C.Cartesian3.fromDegrees(b.lon,b.lat,h+3);e._place=true;e.show=document.getElementById("bases").checked;}});
+    if(ents.some(([,e])=>!e._place))setTimeout(placer,5000); // relief pas encore disponible : on réessaie
+    viewerR.scene.requestRender();
+  };
+  placer();
 }
 
 function limiterAuDomaine(){ // zone dessinée = pistes et remontées + ~2 km de marge
@@ -2113,7 +2126,7 @@ function visibleReal(){
   const ck=id=>document.getElementById(id).checked;
   // Zones des domaines masquées en 3D réaliste : leurs contours approximatifs coupent les villages
   for(const k in entR.zones)entR.zones[k].poly.show=entR.zones[k].bord.show=false;
-  entR.bases.forEach(b=>b.show=ck("bases"));
+  entR.bases.forEach(b=>b.show=ck("bases")&&!!b._place); // seulement une fois placée à la bonne altitude
   cablesR.forEach(c=>c.show=ck("lifts"));
   if(batR)batR.show=ck("bat3d")&&!!batR.style;
 }
