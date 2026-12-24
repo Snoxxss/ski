@@ -124,6 +124,74 @@
   .numrm{display:inline-block;min-width:26px;text-align:center;color:#fff;border-radius:4px;padding:0 4px;margin-right:7px;font-size:12px}
 
 
+
+  /* ===== Confort : thème sombre ===== */
+  body.sombre{--fond:#1a2130;--txt:#e6e9ef;--doux:#9aa4b5;--ligne:#334156;--accent:#4f86c6;--survol:#253044;
+        --ombre:0 2px 12px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
+  body.sombre :is(.dom,.bloc select,.jr-act button,.gps-l1 button,#memVider,.chip){background:#222b3c!important;color:var(--txt)}
+  body.sombre .chip:has(input:checked){background:var(--c)!important;color:#fff}
+  body.sombre .gps-l1 button.on{background:#2563eb!important;border-color:#2563eb;color:#fff}
+  body.sombre .outil>button{background:var(--fond);color:var(--txt)}
+  body.sombre .outil>button:hover,body.sombre .outil.ouvert>button{background:var(--accent);color:#fff}
+  body.sombre #search{background:#141a26;color:var(--txt)}
+  body.sombre #search:focus{background:#101622}
+  body.sombre #rchVider{background:#334156;color:var(--txt)}
+  body.sombre .res:hover,body.sombre .res.actif{background:#26344b}
+  body.sombre mark{background:#7a5d00;color:#fff}
+  body.sombre .jr-grille div{background:#222b3c}
+  body.sombre .inter{background:#475569}
+  body.sombre :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.maplibregl-popup-content){background:#1a2130;color:#e6e9ef}
+  body.sombre .maplibregl-popup-tip{border-top-color:#1a2130;border-bottom-color:#1a2130}
+  body.sombre a{color:#8cb8ff}
+  body.sombre #modes button.on{background:var(--accent)}
+
+  /* ===== Confort : grands boutons (gants, soleil) ===== */
+  body.grand{font-size:15px}
+  body.grand .outil>button{width:52px;height:52px}
+  body.grand .outil>button svg{width:24px;height:24px}
+  body.grand .menu{right:60px}
+  body.grand .outil>button[data-bulle]:hover::after{right:60px}
+  body.grand #modes button{padding:10px 18px;font-size:15px}
+  body.grand .dom{padding:8px 14px}
+  body.grand .ligne{padding:12px 16px}
+  body.grand .inter{width:44px;height:24px}body.grand .inter::after{width:20px;height:20px}body.grand .inter:checked::after{left:22px}
+  body.grand .chip{padding:8px 14px;font-size:14px}
+  body.grand .res{padding:11px 10px}
+  body.grand #search{padding:14px 40px 14px 40px;font-size:16px}
+  body.grand .hl-btn{padding:13px;font-size:15px}
+  body.grand .gps-l1 button{padding:9px 14px}
+  body.grand #boussole{width:52px;height:52px}
+
+  /* ===== Boussole et échelle ===== */
+  #boussole{position:relative;width:38px;height:38px;border:0;border-radius:50%;background:var(--fond);box-shadow:var(--ombre);cursor:pointer;display:grid;place-items:center;padding:0}
+  #boussole svg{width:70%;height:70%;transition:transform .15s linear}
+  #boussole:hover{background:var(--survol)}
+  #echelle{left:12px;bottom:36px;padding:4px 8px 5px;font-size:11.5px;font-weight:600;color:var(--txt);pointer-events:none}
+  #echelle i{display:block;height:6px;margin-top:2px;border:2px solid var(--txt);border-top:0}
+  body.grand #echelle{font-size:13.5px}
+
+  /* ===== Écran de chargement ===== */
+  #chargement{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:radial-gradient(ellipse at 50% 30%,#24476f 0%,#122a45 55%,#0b1a2c 100%);color:#fff;transition:opacity .5s;padding:24px;text-align:center}
+  #chargement.fini{opacity:0;pointer-events:none}
+  #chargement .mont{width:min(320px,70vw);height:auto}
+  #chargement h2{margin:0;font-size:24px;font-weight:700;letter-spacing:.01em}
+  #chargement .sous{margin:-10px 0 0;color:#a9c1dc;font-size:14px}
+  .ch-barre{width:min(320px,75vw);height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+  .ch-barre i{display:block;height:100%;width:4%;background:linear-gradient(90deg,#7fb2ff,#ffffff);border-radius:3px;transition:width .5s}
+  .ch-etapes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:14px;text-align:left;min-width:230px}
+  .ch-etapes li{display:flex;align-items:center;gap:10px;color:#a9c1dc}
+  .ch-etapes li b{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:chTourne .8s linear infinite;flex:none}
+  .ch-etapes li.ok{color:#fff}.ch-etapes li.ok b{animation:none;border:0;background:#22c55e;position:relative}
+  .ch-etapes li.ok b::after{content:"";position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .ch-etapes li.att b{animation:none;border-color:rgba(255,255,255,.25)}
+  @keyframes chTourne{to{transform:rotate(360deg)}}
+  .ch-astuce{max-width:360px;color:#cfe0f3;font-size:13px;min-height:36px;opacity:.9}
+  #chPasser{border:1px solid rgba(255,255,255,.4);background:none;color:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;visibility:hidden}
+  #chPasser.vu{visibility:visible}
+
+  /* Ma journée : masqué pour l'instant */
+  #oJour{display:none!important}
   /* Ma journée */
   #oJour.actif>button{background:#7c3aed;color:#fff}
   #oJour .menu{width:310px;max-height:calc(100vh - 80px);overflow:auto}
@@ -191,6 +259,8 @@
     .menu::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#d1d5db;margin:0 auto 6px}
     .ligne{padding:11px 16px}
     #oJour .menu{width:auto;max-height:72vh}
+    #echelle{left:8px;bottom:calc(30px + env(safe-area-inset-bottom))}
+    body.gps-on #echelle{bottom:calc(120px + env(safe-area-inset-bottom))}
     .inter{width:40px;height:22px}.inter::after{width:18px;height:18px}.inter:checked::after{left:20px}
     #tiroir{top:auto;left:0;right:0;bottom:0;width:auto;height:68vh;border-radius:16px 16px 0 0;transform:translateY(calc(100% + 20px));
             padding-bottom:env(safe-area-inset-bottom)}
@@ -222,6 +292,21 @@
 </style>
 </head>
 <body>
+<div id="chargement" role="status" aria-live="polite">
+  <svg class="mont" viewBox="0 0 320 110" aria-hidden="true"><path d="M0 105 L70 40 L95 60 L150 8 L200 55 L225 38 L320 105 Z" fill="#ffffff" fill-opacity=".12"/>
+    <path d="M150 8 L172 29 L160 26 L150 34 L140 27 L130 29 Z" fill="#fff"/><path d="M70 40 L82 51 L70 49 L60 50 Z" fill="#fff" fill-opacity=".9"/>
+    <path d="M225 38 L236 48 L225 46 L215 48 Z" fill="#fff" fill-opacity=".9"/><path d="M0 105 L70 40 L95 60 L150 8 L200 55 L225 38 L320 105" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <h2>Verbier 4 Vallées</h2>
+  <p class="sous">Carte 3D du domaine skiable</p>
+  <div class="ch-barre"><i id="chBarre"></i></div>
+  <ul class="ch-etapes">
+    <li id="chPistes"><b></b>Pistes et remontées</li>
+    <li id="chRelief" class="att"><b></b>Relief 3D (swisstopo)</li>
+    <li id="chImage" class="att"><b></b>Image du sol</li>
+  </ul>
+  <div class="ch-astuce" id="chAstuce"></div>
+  <button id="chPasser">Afficher la carte maintenant</button>
+</div>
 <div id="wrap"><div id="map"></div><div id="map3d"></div><div id="mapReal"></div></div>
 <canvas id="neige"></canvas>
 
@@ -276,6 +361,11 @@
       <label class="ligne"><span>Bâtiments 3D<small>3D réaliste : gares et bâtiments près des pistes</small></span><input type="checkbox" class="inter" id="bat3d" checked></label>
       <div class="sep"></div>
       <label class="ligne">Neige qui tombe<input type="checkbox" class="inter" id="flocons" checked></label>
+      <div class="sep"></div>
+      <h3>Confort</h3>
+      <div class="bloc"><label>Thème</label>
+        <select id="theme"><option value="auto">Automatique (comme le téléphone)</option><option value="clair">Clair</option><option value="sombre">Sombre</option></select></div>
+      <label class="ligne"><span>Grands boutons<small>Plus facile avec des gants</small></span><input type="checkbox" class="inter" id="grand"></label>
       <div class="sep"></div>
       <h3>Hors-ligne</h3>
       <div class="bloc" id="hlBloc">
@@ -340,10 +430,14 @@
     </div>
   </div>
   <div class="outil">
+    <button id="boussole" data-bulle="Remettre le nord en haut" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24"><path d="M12 2 16 12H8Z" fill="#d7263d" stroke="none"/><path d="M12 22 8 12h8Z" fill="#9aa4b5" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="#fff" stroke="none"/></svg></button>
+  </div>
+  <div class="outil">
     <button id="maStation" data-bulle="Ma station : Le Châble" aria-label="Aller à ma station"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
   </div>
 </div>
 
+<div id="echelle" class="ui carte" aria-hidden="true"><span id="echTxt">–</span><i id="echBarre" style="width:60px"></i></div>
 <div id="gpsInfo" class="ui carte" hidden>
   <div class="gps-l1"><span id="gpsEtat">Recherche du signal GPS…</span>
     <button id="gpsSuivre" class="on" title="La carte suit ma position">Me suivre</button>
@@ -357,6 +451,35 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
+
+/* ---------- Écran de chargement ---------- */
+const CHARGE=(function(){
+  const el=document.getElementById("chargement"),barre=document.getElementById("chBarre"),astuce=document.getElementById("chAstuce"),passer=document.getElementById("chPasser");
+  const fait={pistes:false,relief:false,image:false};let fini=false,maxT=0,tVu=false;
+  const ASTUCES=["Astuce : tape un numéro de remontée (ex. 113) dans la recherche.","Astuce : la touche « / » ouvre la recherche.",
+    "Astuce : touche une remontée ou une piste pour voir sa fiche.","Astuce : le bouton boussole remet le nord en haut.",
+    "Astuce : « Télécharger le domaine » rend la 3D utilisable sans réseau.","Astuce : le thème sombre et les grands boutons sont dans Affichage."];
+  let ia=Math.floor(Math.random()*ASTUCES.length);const tourner=()=>{astuce.textContent=ASTUCES[ia++%ASTUCES.length];};tourner();
+  const ti=setInterval(tourner,4000);
+  const sansReal=()=>location.protocol==="file:"||typeof Cesium==="undefined"&&!document.querySelector('script[src*="cesium"]');
+  function maj(pTuiles){
+    let p=(fait.pistes?35:8)+(fait.relief?30:0)+(fait.image?35:(pTuiles||0)*30);
+    barre.style.width=Math.min(100,p)+"%";
+    for(const [k,id] of [["pistes","chPistes"],["relief","chRelief"],["image","chImage"]]){const li=document.getElementById(id);
+      li.classList.toggle("ok",fait[k]);li.classList.toggle("att",!fait[k]&&(k==="image"?!fait.relief:k==="relief"?false:false));}
+    if(fait.pistes&&fait.relief&&fait.image)terminer();
+  }
+  function terminer(){if(fini)return;fini=true;clearInterval(ti);barre.style.width="100%";
+    setTimeout(()=>{el.classList.add("fini");setTimeout(()=>el.remove(),600);},350);}
+  passer.onclick=terminer;
+  setTimeout(()=>passer.classList.add("vu"),7000);   // si c'est long : on peut passer
+  setTimeout(terminer,30000);                         // sécurité
+  // si l'appli ne démarre pas en 3D réaliste, seules les pistes comptent
+  setTimeout(()=>{if(typeof modeReal!=="undefined"&&!modeReal&&!(typeof viewerR!=="undefined"&&viewerR)){fait.relief=fait.image=true;maj();}},4000);
+  return {ok(k){fait[k]=true;maj();},
+    tuiles(n){if(fini||!fait.relief)return;if(n>maxT)maxT=n;if(n>0)tVu=true;
+      if(tVu&&(n===0||(maxT>20&&n<=maxT*0.1))){fait.image=true;maj();}/* presque tout chargé : on montre la carte */else maj(maxT?1-n/maxT:0);}};
+})();
 /* ---------- Domaines : points d'ancrage approximatifs (lat, lon) ----------
    Chaque piste est rattachée au domaine dont un point d'ancrage est le plus proche.
    Modifie ces points si une piste est mal classée. */
@@ -555,7 +678,7 @@ map.fitBounds(ZONE);
 map.setMinZoom(map.getBoundsZoom(ZONE,true));
 window.addEventListener("resize",()=>map.setMinZoom(map.getBoundsZoom(ZONE,true)));
 
-L.control.scale({imperial:false}).addTo(map);
+/* échelle : remplacée par #echelle (tous les modes) */
 const majEtiquettes=()=>document.getElementById("map").classList.toggle("peu-zoom",map.getZoom()<14);
 map.on("zoomend",majEtiquettes);
 
@@ -704,6 +827,7 @@ function construire(data){
   }
   const fc=f=>({type:"FeatureCollection",features:f});
   donnees3d={pistes:fc(fP),lifts:fc(fL),zones:fc(fZ)};
+  if(typeof CHARGE!=="undefined")CHARGE.ok("pistes");
   if(pret3d)ajouterDonnees3d();
   if(pretR)donneesReal();
   boutons(); appliquer();
@@ -1483,7 +1607,8 @@ async function initReal(c){
     // Indicateur de chargement de l'image (nombre de tuiles en attente)
     sc.globe.tileLoadProgressEvent.addEventListener(n=>{const st=document.getElementById("status");
       if(n>0&&(!st.textContent||/^Image|tronçons/.test(st.textContent)||st.classList.contains("cache")))st.textContent=`Image en cours de chargement… (${n})`;
-      else if(n===0&&/^Image en cours/.test(st.textContent))st.textContent="Image chargée.";});
+      else if(n===0&&/^Image en cours/.test(st.textContent))st.textContent="Image chargée.";
+      if(typeof CHARGE!=="undefined")CHARGE.tuiles(n);});
     // Rien n'est dessiné hors du domaine skiable (gros gain de fluidité) ; recalé sur les pistes une fois chargées
     sc.globe.cartographicLimitRectangle=C.Rectangle.fromDegrees(ZB[0],ZB[1],ZB[2],ZB[3]);
     sc.globe.showSkirts=true;
@@ -1532,7 +1657,7 @@ async function initReal(c){
     }catch(e){console.warn("Bâtiments swisstopo indisponibles",e);}
     viewerR.selectedEntityChanged.addEventListener(e=>{
       if(e&&e.zoneKey){const k=e.zoneKey;setTimeout(()=>{viewerR.selectedEntity=undefined;choisir(k);},0);}});
-    pretR=true;
+    pretR=true;if(typeof CHARGE!=="undefined")CHARGE.ok("relief");
     setTimeout(()=>{if(typeof POI!=="undefined")POI.visible();},1500);
     gardeSol(); // la caméra ne peut plus passer sous la carte
     if(typeof GPS!=="undefined"){GPS.surReal();GPS.modeChange();}
@@ -2078,6 +2203,7 @@ const GPS=(function(){
 
 
 /* ---------- Ma journée : enregistrement de la trace GPS et statistiques (tout reste sur l'appareil) ---------- */
+const JR_VISIBLE=false; // « Ma journée » masquée pour l'instant (code gardé)
 const JOURNEE=(function(){
   const KX=111320*Math.cos(46.1*Math.PI/180),KY=111320,$=id=>document.getElementById(id);
   const auj=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -2204,10 +2330,64 @@ const JOURNEE=(function(){
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);};
   document.querySelector("#oJour>button").addEventListener("click",()=>{vu=jour;majPanneau();});
   // reprise automatique si l'enregistrement était en cours aujourd'hui (rechargement de la page)
-  const reprendre=()=>{if(lire("ski4v_enr",null)===jour)demarrer();else{try{localStorage.removeItem("ski4v_enr");}catch(e){}majPanneau();redessiner();}};
+  const reprendre=()=>{if(JR_VISIBLE&&lire("ski4v_enr",null)===jour)demarrer();else{try{localStorage.removeItem("ski4v_enr");}catch(e){}majPanneau();redessiner();}};
   (function attendre(){donnees3d?reprendre():setTimeout(attendre,1000);})();
   return {point,redessiner:()=>redessiner(),gpsArrete(){if(enr)pause();},
     _test(liste){pts=[];st=etatVide();enr=true;for(const p of liste)point(p,p.t);enr=false;return total(st);}};
+})();
+
+/* ---------- Confort : thème, grands boutons ---------- */
+(function(){
+  const selT=document.getElementById("theme"),chG=document.getElementById("grand"),mq=matchMedia("(prefers-color-scheme: dark)");
+  let reg={};try{reg=JSON.parse(localStorage.getItem("ski4v_confort")||"{}");}catch(e){}
+  selT.value=reg.theme||"auto";chG.checked=!!reg.grand;
+  function appliquerConfort(){
+    const sombre=selT.value==="sombre"||(selT.value==="auto"&&mq.matches);
+    document.body.classList.toggle("sombre",sombre);document.body.classList.toggle("grand",chG.checked);
+    const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=sombre?"#1a2130":"#1f3b5c";
+    try{localStorage.setItem("ski4v_confort",JSON.stringify({theme:selT.value,grand:chG.checked}));}catch(e){}
+  }
+  selT.onchange=chG.onchange=appliquerConfort;mq.addEventListener("change",appliquerConfort);appliquerConfort();
+})();
+
+/* ---------- Boussole et échelle ---------- */
+(function(){
+  const bouton=document.getElementById("boussole"),aig=bouton.querySelector("svg"),txt=document.getElementById("echTxt"),bar=document.getElementById("echBarre");
+  const KX=111320*Math.cos(46.1*Math.PI/180),KY=111320;
+  function cap(){ // orientation de la vue, en degrés (0 = nord en haut)
+    if(modeReal&&pretR)return Cesium.Math.toDegrees(viewerR.camera.heading);
+    if(mode3d&&map3d)return map3d.getBearing();
+    return 0;}
+  function metresParPixel(){ // mesurés au centre de l'écran
+    const W=innerWidth,H=innerHeight,x=W/2,y=H*0.55;
+    if(modeReal&&pretR){const sc=viewerR.scene,C=Cesium;
+      const p=(px,py)=>{const r=viewerR.camera.getPickRay(new C.Cartesian2(px,py));return r&&sc.globe.pick(r,sc);};
+      const a=p(x-50,y),b=p(x+50,y);return a&&b?C.Cartesian3.distance(a,b)/100:null;}
+    let a,b;
+    if(mode3d&&map3d){a=map3d.unproject([x-50,y]);b=map3d.unproject([x+50,y]);a={la:a.lat,lo:a.lng};b={la:b.lat,lo:b.lng};}
+    else{const A=map.containerPointToLatLng([x-50,y]),B=map.containerPointToLatLng([x+50,y]);a={la:A.lat,lo:A.lng};b={la:B.lat,lo:B.lng};}
+    return Math.hypot((a.lo-b.lo)*KX,(a.la-b.la)*KY)/100;}
+  function rond(m){const e=Math.pow(10,Math.floor(Math.log10(m))),f=m/e;return (f>=5?5:f>=2?2:1)*e;}
+  let dernierCap=null,dernierTxt="";
+  function maj(){
+    try{
+      const c=cap();if(dernierCap===null||Math.abs(c-dernierCap)>0.5){aig.style.transform=`rotate(${-c}deg)`;dernierCap=c;}
+      bouton.style.opacity=Math.abs(((c%360)+540)%360-180)>178?.75:1;
+      const mpp=metresParPixel();
+      if(mpp&&isFinite(mpp)&&mpp>0){const v=rond(mpp*90),w=Math.round(v/mpp),t=(modeReal||mode3d?"≈ ":"")+(v>=1000?(v/1000)+" km":v+" m");
+        if(t!==dernierTxt){txt.textContent=t;dernierTxt=t;}bar.style.width=w+"px";}
+    }catch(e){}
+  }
+  setInterval(maj,300);
+  bouton.onclick=e=>{e.stopPropagation();
+    if(modeReal&&pretR){const C=Cesium,sc=viewerR.scene,cam=viewerR.camera;
+      const r=cam.getPickRay(new C.Cartesian2(innerWidth/2,innerHeight/2)),cible=r&&sc.globe.pick(r,sc);
+      if(cible){const d=C.Cartesian3.distance(cam.positionWC,cible);
+        cam.flyToBoundingSphere(new C.BoundingSphere(cible,0),{offset:new C.HeadingPitchRange(0,cam.pitch,d),duration:0.8});}
+      else cam.flyTo({destination:cam.positionWC,orientation:{heading:0,pitch:cam.pitch,roll:0},duration:0.8});
+      sc.requestRender();}
+    else if(mode3d&&map3d)map3d.easeTo({bearing:0,duration:600});
+  };
 })();
 /* Mémoire hors-ligne : service worker (fichiers téléchargés) + cache des images d'hiver calculées */
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(e=>console.warn("Mémoire hors-ligne indisponible",e));
