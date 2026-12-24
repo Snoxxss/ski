@@ -323,6 +323,17 @@
     .cesium-viewer-bottom{transform:scale(.85);transform-origin:left bottom}
     body:has(.cesium-infoBox-visible) :is(#echelle,#status){display:none}
   }
+
+  /* menu Affichage : en-tête (visible sur téléphone seulement) */
+  .menu-tete{display:none}
+  @media (max-width:760px),(pointer:coarse) and (max-width:1024px){
+    #menuAff{top:0!important;bottom:0!important;left:0!important;right:0!important;height:100vh;height:100dvh;max-height:none!important;
+      border-radius:0!important;z-index:1200;padding-top:env(safe-area-inset-top);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+    #menuAff::before{display:none}
+    #menuAff .menu-tete{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;position:sticky;top:0;background:var(--fond);z-index:1;border-bottom:1px solid var(--ligne)}
+    #menuAff .menu-tete b{font-size:15px}
+    #fermerAff{border:0;background:none;width:40px;height:40px;font-size:24px;color:var(--doux);cursor:pointer;line-height:1}
+  }
 </style>
 </head>
 <body>
@@ -405,7 +416,8 @@
   </div>
   <div class="outil">
     <button data-bulle="Affichage" aria-label="Affichage"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
-    <div class="menu carte">
+    <div class="menu carte" id="menuAff">
+      <header class="menu-tete"><b>Affichage et réglages</b><button id="fermerAff" title="Fermer" aria-label="Fermer">×</button></header>
       <h3>Afficher</h3>
       <label class="ligne">Zones des domaines<input type="checkbox" class="inter" id="zones" checked></label>
       <label class="ligne">Stations de départ<input type="checkbox" class="inter" id="bases" checked></label>
@@ -1279,6 +1291,7 @@ document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
     o.querySelector("button").onclick=e=>{e.stopPropagation();const ouvrir=!o.classList.contains("ouvert");fermer();o.classList.toggle("ouvert",ouvrir);};
     m.onclick=e=>e.stopPropagation();});
   document.addEventListener("click",()=>fermer());
+  document.getElementById("fermerAff").onclick=e=>{e.stopPropagation();fermer();};
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){fermer();basculerTiroir(false);}});
   const tiroir=document.getElementById("tiroir");
   function basculerTiroir(v){v=v===undefined?!tiroir.classList.contains("ouvert"):v;
