@@ -190,6 +190,8 @@
   #chPasser{border:1px solid rgba(255,255,255,.4);background:none;color:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;visibility:hidden}
   #chPasser.vu{visibility:visible}
 
+  /* Fond de carte : un seul choix (hiver modélisé), menu inutile */
+  .outil:has(#btnFond){display:none!important}
   /* Ma journée : masqué pour l'instant */
   #oJour{display:none!important}
   /* Ma journée */
@@ -378,7 +380,7 @@
     </div>
   </div>
   <div class="outil">
-    <button data-bulle="Fond de carte" aria-label="Fond de carte"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg></button>
+    <button data-bulle="Fond de carte" aria-label="Fond de carte" id="btnFond"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg></button>
     <div class="menu carte">
       <div id="menuFond2d">
         <h3>Fond – carte</h3>
@@ -394,12 +396,7 @@
       <div id="menuFondReal" style="display:none">
         <h3>Image du sol – 3D réaliste</h3>
         <div class="bloc">
-          <select id="sol">
-            <option value="modele" selected>Hiver modélisé (neige du 27.02.2026)</option>
-            <option value="fusion">Fusion : neige réelle + détails</option>
-            <option value="hiver">Hiver réel (satellite, ~30 m)</option>
-            <option value="ete">Été (swisstopo)</option>
-          </select>
+          <select id="sol"><option value="modele" selected>Hiver modélisé (neige du 27.02.2026)</option></select>
         </div>
         <div class="bloc" id="solDoseLbl"><label>Part de l'image d'hiver <span class="val"><span id="solDoseVal">60</span> %</span></label>
           <input type="range" id="solDose" min="10" max="100" step="5" value="60"></div>
@@ -472,7 +469,7 @@ const CHARGE=(function(){
     setTimeout(()=>{el.classList.add("fini");setTimeout(()=>el.remove(),600);},350);}
   passer.onclick=terminer;
   setTimeout(()=>passer.classList.add("vu"),7000);   // si c'est long : on peut passer
-  setTimeout(terminer,30000);                         // sécurité
+  setTimeout(terminer,60000);                         // sécurité (réseau lent)
   // si l'appli ne démarre pas en 3D réaliste, seules les pistes comptent
   setTimeout(()=>{if(typeof modeReal!=="undefined"&&!modeReal&&!(typeof viewerR!=="undefined"&&viewerR)){fait.relief=fait.image=true;maj();}},4000);
   return {ok(k){fait[k]=true;maj();},
@@ -1535,7 +1532,7 @@ document.getElementById("sol").onchange=appliquerSol;
 document.getElementById("solDose").oninput=appliquerSol;
 try{ // mémorise le réglage choisi
   const s=JSON.parse(localStorage.getItem("ski4v_sol")||"null");
-  if(s){document.getElementById("sol").value=s.m;document.getElementById("solDose").value=s.d;}
+  /* uniquement l'hiver modélisé : l'ancien choix enregistré n'est plus appliqué */
 }catch(e){}
 for(const id of ["sol","solDose"])document.getElementById(id).addEventListener("change",()=>{
   try{localStorage.setItem("ski4v_sol",JSON.stringify({m:document.getElementById("sol").value,d:document.getElementById("solDose").value}));}catch(e){}});
