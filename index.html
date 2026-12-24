@@ -88,6 +88,9 @@
   .it{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer}
   .it:hover{background:var(--survol)}
   .it small{color:var(--doux);white-space:nowrap}
+  .poi-car{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;color:#fff;font:700 12px/1 system-ui;font-style:normal;margin-right:8px;vertical-align:-4px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .poi-mk{display:grid;place-items:center;width:24px;height:24px;border-radius:5px;color:#fff;font:700 13px/1 system-ui;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer}
+  .numrm{display:inline-block;min-width:26px;text-align:center;color:#fff;border-radius:4px;padding:0 4px;margin-right:7px;font-size:12px}
 
   /* Position GPS */
   #gpsInfo{left:50%;bottom:16px;transform:translateX(-50%);padding:9px 12px;min-width:280px;max-width:min(520px,calc(100vw - 24px))}
@@ -180,14 +183,14 @@
 </nav>
 
 <aside id="tiroir" class="ui carte">
-  <header><b>Pistes</b><button id="fermerTiroir" title="Fermer">×</button></header>
-  <input id="search" placeholder="Rechercher une piste…">
+  <header><b>Pistes et remontées</b><button id="fermerTiroir" title="Fermer">×</button></header>
+  <input id="search" placeholder="Piste, ou n° / nom de remontée…" inputmode="search">
   <div id="list"></div>
 </aside>
 
 <div id="outils" class="ui">
   <div class="outil" id="oPistes">
-    <button data-bulle="Liste des pistes" aria-label="Liste des pistes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button data-bulle="Pistes et remontées" aria-label="Pistes et remontées"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   </div>
   <div class="outil">
     <button data-bulle="Affichage" aria-label="Affichage"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
@@ -197,6 +200,12 @@
       <label class="ligne">Zones des domaines<input type="checkbox" class="inter" id="zones" checked></label>
       <label class="ligne">Stations de départ<input type="checkbox" class="inter" id="bases" checked></label>
       <label class="ligne"><span>Bâtiments 3D<small>3D réaliste : gares et bâtiments près des pistes</small></span><input type="checkbox" class="inter" id="bat3d" checked></label>
+      <div class="sep"></div>
+      <h3>Points d'intérêt</h3>
+      <label class="ligne"><span><i class="poi-car" style="background:#e67e22">🍴</i>Restaurants et buvettes</span><input type="checkbox" class="inter poi-ck" data-cat="resto" checked></label>
+      <label class="ligne"><span><i class="poi-car" style="background:#d7263d">✚</i>Secours et santé</span><input type="checkbox" class="inter poi-ck" data-cat="secours" checked></label>
+      <label class="ligne"><span><i class="poi-car" style="background:#1f6fd9">i</i>Guichets et information</span><input type="checkbox" class="inter poi-ck" data-cat="info" checked></label>
+      <small class="rien" id="poiEtat"></small>
       <div class="sep"></div>
       <label class="ligne">Neige qui tombe<input type="checkbox" class="inter" id="flocons" checked></label>
       <div class="sep"></div>
@@ -674,11 +683,41 @@ function appliquer(){
   liste();
 }
 
+/* Remontées trouvées par leur numéro (« 113 », « 64b », « mont 4 ») ou leur nom */
+function remonteesTrouvees(f){
+  if(!f||!donnees3d)return [];
+  const vus=new Map();
+  for(const ft of donnees3d.lifts.features){const p=ft.properties;
+    if(PAS_UNE_LIGNE.has(p.t)||!actif(p.dom))continue;
+    const num=numero(p.n),ns=num!==undefined?String(num).toLowerCase():"",nom=(p.n||"").toLowerCase();
+    const score=ns===f?0:ns&&ns.startsWith(f)&&/^\d/.test(f)?1:nom.includes(f)?2:-1;
+    if(score<0)continue;
+    const cle=num!==undefined?"n"+num:"l"+nom+p.t; // les deux tronçons de la Chaux-Express = une seule entrée
+    const v=vus.get(cle);
+    if(v){v.g.push(...ft.geometry.coordinates);v.n=(v.n||"").replace(/ \(.*\)$/,"");continue;} // tronçons réunis : nom commun
+    vus.set(cle,{score,num,n:p.n,t:p.t,dom:p.dom,dn:p.dn,g:[...ft.geometry.coordinates]});
+  }
+  return [...vus.values()].sort((a,b)=>a.score-b.score||String(a.num??"zz").localeCompare(String(b.num??"zz"),"fr",{numeric:true}));
+}
+function allerRemontee(r){
+  const b=L.latLngBounds(r.g.map(c=>[c[1],c[0]]));cadrer(b.pad(0.15),16);
+  if(modeReal&&pretR){const nom=libelle(r.n,r.t),e=cablesR.find(x=>x.name&&(r.num!==undefined?x.name.startsWith(r.num+" · "):x.name===nom));
+    if(e)setTimeout(()=>viewerR.selectedEntity=e,900);return;}
+  if(mode3d&&map3d){new maplibregl.Popup().setLngLat(r.g[0]).setHTML(ficheRemontee(r.n,r.t,r.dn)).addTo(map3d);return;}
+  L.popup().setLatLng(b.getCenter()).setContent(ficheRemontee(r.n,r.t,r.dn)).openOn(map);
+}
 function liste(){
   const f=document.getElementById("search").value.trim().toLowerCase();
+  const rm=remonteesTrouvees(f);
   const g=groupes(actif).filter(x=>!f||x.n.toLowerCase().includes(f))
     .sort((a,b)=>ORDRE.indexOf(a.diff)-ORDRE.indexOf(b.diff)||a.n.localeCompare(b.n,"fr"));
   const box=document.getElementById("list");box.innerHTML="";
+  if(rm.length){ // remontées en premier
+    const h=document.createElement("div");h.className="grp";h.innerHTML=`<span class="sw" style="background:#333"></span>Remontées`;box.appendChild(h);
+    for(const r of rm.slice(0,15)){const it=document.createElement("div");it.className="it";
+      it.innerHTML=`<span>${r.num!==undefined?`<b class="numrm" style="background:${DOMAINS[r.dom].couleur}">${esc(String(r.num))}</b>`:""}${esc(r.n||TYPE_FR[r.t]||"Remontée")}</span><small>${esc(TYPE_FR[r.t]||"")}</small>`;
+      it.onclick=()=>allerRemontee(r);box.appendChild(it);}
+  }
   let cur=null;
   for(const x of g){
     if(x.diff!==cur){cur=x.diff;const h=document.createElement("div");h.className="grp";
@@ -695,10 +734,13 @@ function liste(){
       setTimeout(()=>x.ly.forEach(l=>l.setStyle({weight:3.5})),1500);x.ly[0].openPopup();};
     box.appendChild(it);
   }
-  if(!g.length)box.innerHTML='<div class="it"><small>Aucune piste.</small></div>';
+  if(!g.length&&!rm.length)box.innerHTML='<div class="it"><small>Aucune piste ni remontée trouvée.</small></div>';
 }
 
 document.getElementById("search").oninput=liste;
+document.getElementById("search").addEventListener("keydown",e=>{if(e.key!=="Enter")return;
+  const r=remonteesTrouvees(e.target.value.trim().toLowerCase());if(r.length){allerRemontee(r[0]);return;}
+  const p=document.querySelector("#list .it");if(p&&p.onclick)p.onclick();});
 document.getElementById("lifts").onchange=e=>{e.target.checked?map.addLayer(liftLayer):map.removeLayer(liftLayer);visible3d();visibleReal();};
 document.getElementById("zones").onchange=e=>{e.target.checked?map.addLayer(zoneLayer):map.removeLayer(zoneLayer);visible3d();visibleReal();};
 
@@ -743,6 +785,7 @@ function init3d(){
   map3d.on("load",()=>{
     map3d.setTerrain({source:"dem",exaggeration:+document.getElementById("relief").value});
     pret3d=true; bases3d(); if(donnees3d)ajouterDonnees3d();
+    if(typeof POI!=="undefined")POI.visible();
   });
 }
 
@@ -1118,7 +1161,24 @@ async function chargerModele(rect){
     };
     solModele=viewerR.imageryLayers.addImageryProvider(prov);
     appliquerSol();
+    prechauffer();
   }catch(err){console.warn("Hiver modélisé indisponible",err);}
+}
+
+/* Préchauffage : les tuiles d'hiver des vues larges (zooms 8 à 14, ~350 tuiles) sont calculées en arrière-plan,
+   doucement, quand le navigateur est libre. Les ouvertures suivantes et les dézooms sont alors immédiats. */
+async function prechauffer(){
+  if(!window.MODELE||!("caches" in window))return;
+  for(let i=0;i<60&&!donnees3d;i++)await new Promise(r=>setTimeout(r,1000));
+  if(!donnees3d)return;
+  const lon2x=(lo,z)=>Math.floor((lo+180)/360*2**z),lat2y=(la,z)=>Math.floor((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*2**z);
+  const file=[];for(let z=8;z<=14;z++)for(let x=lon2x(ZB[0],z);x<=lon2x(ZB[2],z);x++)for(let y=lat2y(ZB[3],z);y<=lat2y(ZB[1],z);y++)file.push([x,y,z]);
+  const libre=()=>new Promise(r=>("requestIdleCallback" in window)?requestIdleCallback(()=>r(),{timeout:3000}):setTimeout(r,300));
+  await new Promise(r=>setTimeout(r,8000)); // laisser d'abord la vue actuelle se charger
+  for(const [x,y,z] of file){
+    if(document.hidden){await new Promise(r=>setTimeout(r,5000));continue;}
+    try{if(!(await MODELE.existe(x,y,z))){await libre();await MODELE.generer(x,y,z);await new Promise(r=>setTimeout(r,250));}}catch(e){}
+  }
 }
 
 /* Réglage « Image du sol » du mode 3D réaliste */
@@ -1188,6 +1248,8 @@ async function initReal(c){
   try{
     await chargerCesium();
     const C=Cesium;
+    // Plus de tuiles demandées en parallèle aux serveurs swisstopo (HTTP/2) : l'image arrive plus vite
+    for(const h of ["wmts.geo.admin.ch:443","3d.geo.admin.ch:443"])C.RequestScheduler.requestsByServer[h]=MOBILE?24:36;
     viewerR=new C.Viewer("mapReal",{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,
       sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,
       infoBox:true,selectionIndicator:true});
@@ -1204,11 +1266,20 @@ async function initReal(c){
       sc.skyBox.show=false;sc.sun.show=false;sc.moon.show=false;
       sc.postProcessStages.fxaa.enabled=false;sc.globe.showGroundAtmosphere=false;
     }
+    // Garder plus de tuiles en mémoire (retour instantané sur une zone déjà vue) et en charger plus à la fois
+    if(!MOBILE){sc.globe.tileCacheSize=600;sc.globe.loadingDescendantLimit=40;}
+    sc.globe.preloadAncestors=true;
+    // Indicateur de chargement de l'image (nombre de tuiles en attente)
+    sc.globe.tileLoadProgressEvent.addEventListener(n=>{const st=document.getElementById("status");
+      if(n>0&&(!st.textContent||/^Image|tronçons/.test(st.textContent)||st.classList.contains("cache")))st.textContent=`Image en cours de chargement… (${n})`;
+      else if(n===0&&/^Image en cours/.test(st.textContent))st.textContent="Image chargée.";});
     // Rien n'est dessiné hors du domaine skiable (gros gain de fluidité) ; recalé sur les pistes une fois chargées
     sc.globe.cartographicLimitRectangle=C.Rectangle.fromDegrees(ZB[0],ZB[1],ZB[2],ZB[3]);
     sc.globe.showSkirts=true;
     sc.backgroundColor=C.Color.fromCssColorString("#dfe8f1");sc.skyBox.show=false; // fond clair uni (pas d'étoiles) autour du domaine
     sc.screenSpaceCameraController.maximumZoomDistance=30000; // pas de vue de toute la Suisse
+    sc.screenSpaceCameraController.minimumZoomDistance=40;     // pas plus près que 40 m du sol
+    sc.screenSpaceCameraController.enableCollisionDetection=true;
     if(new URLSearchParams(location.search).has("fps"))sc.debugShowFramesPerSecond=true; // mesure : ?fps
     // Éclairage fixé en fin de matinée (sinon Cesium utilise l'heure réelle et la nuit assombrit les bâtiments)
     viewerR.clock.currentTime=C.JulianDate.fromIso8601(DATE_HIVER+"T10:30:00Z");
@@ -1251,6 +1322,8 @@ async function initReal(c){
     viewerR.selectedEntityChanged.addEventListener(e=>{
       if(e&&e.zoneKey){const k=e.zoneKey;setTimeout(()=>{viewerR.selectedEntity=undefined;choisir(k);},0);}});
     pretR=true;
+    setTimeout(()=>{if(typeof POI!=="undefined")POI.visible();},1500);
+    gardeSol(); // la caméra ne peut plus passer sous la carte
     if(typeof GPS!=="undefined"){GPS.surReal();GPS.modeChange();}
     basesReal();
     if(donnees3d)donneesReal();
@@ -1261,6 +1334,40 @@ async function initReal(c){
   }catch(e){
     st.innerHTML=`<span class="err">Mode 3D réaliste indisponible : ${esc(e.message||e)}</span>`;
   }
+}
+
+/* Caméra toujours au-dessus du relief.
+   Cesium ne connaît le relief fin que là où il est chargé : en zoomant vite, en tournant, ou au bord de la zone
+   dessinée, la caméra pouvait passer dessous. On garde une grille d'altitudes de tout le domaine (~250 m)
+   et, à chaque image, on remonte la caméra si elle est à moins de MARGE m du sol. */
+const MARGE_SOL=35;
+let grilleSol=null;
+async function gardeSol(){
+  const C=Cesium,sc=viewerR.scene,tp=sc.terrainProvider,N=80;
+  const [w,so,e,n]=[ZB[0]-0.05,ZB[1]-0.05,ZB[2]+0.05,ZB[3]+0.05];
+  try{ if(!(tp instanceof C.EllipsoidTerrainProvider)){
+    const pts=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)pts.push(C.Cartographic.fromDegrees(w+(e-w)*i/N,so+(n-so)*j/N));
+    await C.sampleTerrain(tp,11,pts);
+    // pour chaque case : point le plus haut alentour (le relief entre deux points peut être plus haut)
+    const h=pts.map(p=>p.height||0),m=new Float32Array(h.length);
+    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){let v=-1e9;
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(a<0||b<0||a>N||b>N)continue;v=Math.max(v,h[b*(N+1)+a]);}
+      m[j*(N+1)+i]=v;}
+    grilleSol={w,so,e,n,N,m};
+  }}catch(err){console.warn("Grille d'altitudes indisponible",err);}
+  const tmp=new C.Cartographic();
+  sc.preRender.addEventListener(()=>{
+    const cam=viewerR.camera,c=C.Cartographic.fromCartesian(cam.positionWC,undefined,tmp);if(!c)return;
+    let sol=sc.globe.getHeight(c);
+    if(grilleSol){const G=grilleSol,lo=C.Math.toDegrees(c.longitude),la=C.Math.toDegrees(c.latitude);
+      const fx=Math.min(G.N,Math.max(0,(lo-G.w)/(G.e-G.w)*G.N)),fy=Math.min(G.N,Math.max(0,(la-G.so)/(G.n-G.so)*G.N));
+      const g=G.m[Math.round(fy)*(G.N+1)+Math.round(fx)];
+      // relief fin chargé : on s'y fie ; sinon (ou s'il semble trop bas) la grille prudente prend le relais
+      sol=sol===undefined?g:Math.max(sol,Math.min(g,sol+60));}
+    if(sol!==undefined&&c.height<sol+MARGE_SOL){
+      cam.position=C.Cartesian3.fromRadians(c.longitude,c.latitude,sol+MARGE_SOL);
+      if(sc.requestRenderMode)sc.requestRender();}
+  });
 }
 
 function basesReal(){
@@ -1861,6 +1968,111 @@ const HORSLIGNE=(function(){
     if(d){bGo.textContent="Mettre à jour / compléter";prog.hidden=false;barre.style.width="100%";
       txt.textContent=`Téléchargé le ${new Date(d.t).toLocaleDateString("fr-CH")}`+(d.erreurs?` (${d.erreurs} manquants)`:"");}}catch(e){}
   return {lancer,liste:listeTaches};
+})();
+
+/* ---------- Points d'intérêt (OpenStreetMap) : restaurants, secours, guichets / information ----------
+   Carrés de couleur sur les 3 modes. Un réglage par catégorie (menu Affichage), mémorisé.
+   Gardés près des pistes et remontées (≤ 600 m) pour ne pas noyer la carte sous les commerces des villages. */
+const POI=(function(){
+  const CAT={
+    resto:{nom:"Restaurant / buvette",c:"#e67e22",s:"🍴"},
+    secours:{nom:"Secours / santé",c:"#d7263d",s:"✚"},
+    info:{nom:"Guichet / information",c:"#1f6fd9",s:"i"}};
+  const CLE="ski4v_poi_v1",PREF="ski4v_poi_aff";
+  let pts=[],l2d={},m3d=[],ents=[],icones={};
+  const on={resto:true,secours:true,info:true};
+  try{Object.assign(on,JSON.parse(localStorage.getItem(PREF)||"{}"));}catch(e){}
+  document.querySelectorAll(".poi-ck").forEach(c=>{c.checked=on[c.dataset.cat]!==false;
+    c.onchange=()=>{on[c.dataset.cat]=c.checked;try{localStorage.setItem(PREF,JSON.stringify(on));}catch(e){}visible();};});
+  const etat=t=>{const e=document.getElementById("poiEtat");if(e)e.textContent=t;};
+  function categorie(t){
+    if(/^(restaurant|cafe|bar|fast_food|pub|biergarten)$/.test(t.amenity||""))return"resto";
+    if(/^(mountain_rescue|ambulance_station|first_aid)$/.test(t.emergency||"")||/^(doctors|clinic|hospital|pharmacy)$/.test(t.amenity||"")||t.healthcare)return"secours";
+    if((t.tourism==="information"&&/^(office|visitor_centre)$/.test(t.information||""))||t.shop==="ticket"||t.office==="tourism")return"info";
+    return null;}
+  async function telecharger(){
+    const b=BBOX.join(",");
+    const q=`[out:json][timeout:60];(nwr["amenity"~"^(restaurant|cafe|bar|fast_food|pub|biergarten|doctors|clinic|hospital|pharmacy)$"](${b});`+
+      `nwr["emergency"~"^(mountain_rescue|ambulance_station|first_aid)$"](${b});nwr["healthcare"](${b});`+
+      `nwr["tourism"="information"]["information"~"^(office|visitor_centre)$"](${b});nwr["shop"="ticket"](${b});nwr["office"="tourism"](${b}););out center tags;`;
+    const eps=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter",
+               "https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+    const ctrl=eps.map(()=>new AbortController());
+    return Promise.any(eps.map(async(ep,i)=>{
+      const r=await fetch(ep,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctrl[i].signal,headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();if(!j.elements)throw new Error("vide");
+      ctrl.forEach((c,k)=>{if(k!==i)c.abort();});
+      return j.elements.map(e=>{const t=e.tags||{},la=e.lat??(e.center&&e.center.lat),lo=e.lon??(e.center&&e.center.lon),cat=categorie(t);
+        if(la==null||!cat)return null;
+        return {cat,la:+la.toFixed(5),lo:+lo.toFixed(5),n:t.name||"",ty:t.amenity||t.emergency||t.healthcare||t.shop||t.office||t.information||"",
+          h:t.opening_hours||"",tel:t.phone||t["contact:phone"]||"",web:t.website||t["contact:website"]||"",ele:t.ele||""};}).filter(Boolean);
+    }));
+  }
+  const TY={restaurant:"Restaurant",cafe:"Café",bar:"Bar",fast_food:"Snack",pub:"Pub",biergarten:"Terrasse",doctors:"Médecin",clinic:"Clinique",
+    hospital:"Hôpital",pharmacy:"Pharmacie",mountain_rescue:"Secours en montagne",ambulance_station:"Ambulance",first_aid:"Poste de premiers secours",
+    ticket:"Guichet (billets / forfaits)",tourism:"Office du tourisme",office:"Office du tourisme",visitor_centre:"Centre d'information"};
+  function fiche(p){
+    let h=`<b>${esc(p.n||CAT[p.cat].nom)}</b><br>${esc(TY[p.ty]||CAT[p.cat].nom)}`;
+    if(p.h)h+=`<br>Horaires : ${esc(p.h)}`;
+    if(p.tel)h+=`<br>Tél. : <a href="tel:${esc(p.tel.replace(/\s/g,""))}">${esc(p.tel)}</a>`;
+    if(p.web&&/^https?:\/\//.test(p.web))h+=`<br><a href="${esc(p.web)}" target="_blank" rel="noopener">Site web</a>`;
+    return h+`<br><small style="color:#6b7280">Source : OpenStreetMap</small>`;}
+  function pres(d){ // garde les points à moins de 600 m d'une piste ou remontée (grille de 0,005°)
+    const g=new Set();for(const f of [...d.pistes.features,...d.lifts.features])for(const [lo,la] of f.geometry.coordinates)g.add(Math.floor(lo*200)+","+Math.floor(la*200));
+    return p=>{const i=Math.floor(p.lo*200),j=Math.floor(p.la*200);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(g.has((i+a)+","+(j+b)))return true;return false;};}
+  const html=p=>`<div class="poi-mk" style="background:${CAT[p.cat].c}" title="${esc(p.n||CAT[p.cat].nom)}">${CAT[p.cat].s}</div>`;
+  function dessiner2d(){
+    for(const k in CAT){l2d[k]=L.layerGroup();}
+    for(const p of pts)L.marker([p.la,p.lo],{icon:L.divIcon({className:"",html:html(p),iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:800})
+      .bindPopup(fiche(p)).addTo(l2d[p.cat]);
+  }
+  function dessiner3d(){
+    if(!map3d||m3d.length||typeof maplibregl==="undefined")return;
+    for(const p of pts){const el=document.createElement("div");el.innerHTML=html(p);
+      m3d.push({cat:p.cat,m:new maplibregl.Marker({element:el}).setLngLat([p.lo,p.la]).setPopup(new maplibregl.Popup({offset:16}).setHTML(fiche(p))).addTo(map3d)});}
+  }
+  function icone(cat){ // carré dessiné une fois par catégorie (image pour la 3D réaliste)
+    if(icones[cat])return icones[cat];
+    const c=document.createElement("canvas");c.width=c.height=44;const g=c.getContext("2d");
+    g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.roundRect(3,5,38,38,8);g.fill();
+    g.fillStyle="#fff";g.beginPath();g.roundRect(1,1,40,40,9);g.fill();
+    g.fillStyle=CAT[cat].c;g.beginPath();g.roundRect(4,4,34,34,7);g.fill();
+    g.fillStyle="#fff";g.font="bold 22px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(CAT[cat].s,21,22.5);
+    return icones[cat]=c.toDataURL();}
+  function dessinerReal(){
+    if(!viewerR||!pretR||ents.length)return;const C=Cesium,E=viewerR.entities;
+    E.suspendEvents();
+    for(const p of pts)ents.push({cat:p.cat,e:E.add({name:p.n||CAT[p.cat].nom,description:`<p>${fiche(p)}</p>`,position:C.Cartesian3.fromDegrees(p.lo,p.la),
+      billboard:{image:icone(p.cat),width:26,height:26,heightReference:C.HeightReference.CLAMP_TO_GROUND,verticalOrigin:C.VerticalOrigin.BOTTOM,
+        distanceDisplayCondition:new C.DistanceDisplayCondition(0,9000),disableDepthTestDistance:2500,
+        scaleByDistance:new C.NearFarScalar(500,1.15,9000,0.6)},
+      label:p.n?{text:p.n,font:"600 12px system-ui",fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString("#111"),outlineWidth:3,
+        style:C.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:C.VerticalOrigin.TOP,pixelOffset:new C.Cartesian2(0,4),
+        heightReference:C.HeightReference.CLAMP_TO_GROUND,distanceDisplayCondition:new C.DistanceDisplayCondition(0,2000),disableDepthTestDistance:2000}:undefined})});
+    E.resumeEvents();
+  }
+  function visible(){
+    for(const k in l2d)(on[k]?map.addLayer(l2d[k]):map.removeLayer(l2d[k]));
+    dessiner3d();m3d.forEach(x=>x.m.getElement().style.display=on[x.cat]?"":"none");
+    dessinerReal();ents.forEach(x=>x.e.show=!!on[x.cat]);
+    if(viewerR&&viewerR.scene.requestRenderMode)viewerR.scene.requestRender();
+  }
+  async function charger(){
+    for(let i=0;i<120&&!donnees3d;i++)await new Promise(r=>setTimeout(r,500));
+    if(!donnees3d)return;
+    let d=null;
+    try{const c=JSON.parse(localStorage.getItem(CLE)||"null");if(c&&Date.now()-c.t<30*864e5)d=c.d;}catch(e){}
+    if(!d){try{const r=await fetch("donnees/poi_osm.json");if(r.ok){const o=await r.json();if(o&&o.d)d=o.d;}}catch(e){}}
+    if(!d){etat("Chargement des points d'intérêt…");
+      try{d=await telecharger();try{localStorage.setItem(CLE,JSON.stringify({t:Date.now(),d}));}catch(e){}}
+      catch(e){etat("Points d'intérêt indisponibles pour l'instant (serveurs OpenStreetMap).");return;}}
+    const p=pres(donnees3d);pts=d.filter(p);
+    const nb=k=>pts.filter(x=>x.cat===k).length;
+    etat(`${nb("resto")} restaurants · ${nb("secours")} secours · ${nb("info")} guichets (OpenStreetMap)`);
+    dessiner2d();visible();
+  }
+  charger();
+  return {visible,pts:()=>pts};
 })();
 
 // Mode de départ : 3D réaliste. Ouverte en double-clic (file://), la 3D réaliste ne peut pas fonctionner -> carte 2D.
