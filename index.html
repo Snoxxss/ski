@@ -72,6 +72,7 @@
   .inter:checked{background:var(--accent)}
   .inter:checked::after{left:16px}
   .rien{padding:6px 14px 8px;color:var(--doux);font-size:12px}
+  .apropos{line-height:1.5}.apropos a{color:var(--accent)}
 
   /* Panneau des pistes */
   #tiroir{top:12px;left:12px;bottom:12px;width:300px;display:flex;flex-direction:column;transform:translateX(calc(-100% - 20px));transition:transform .2s ease}
@@ -425,6 +426,17 @@
       </div>
       <div class="ligne" style="cursor:default"><span>Mémoire utilisée<small id="memTaille">…</small></span>
         <button id="memVider" style="border:1px solid var(--ligne);background:#fff;border-radius:6px;padding:4px 9px;cursor:pointer">Vider</button></div>
+      <div class="sep"></div>
+      <h3>À propos</h3>
+      <div class="rien apropos">
+        Carte indépendante, <b>non officielle</b>. Pistes, remontées et horaires peuvent différer de la réalité : suivez toujours la signalisation et les consignes sur place.<br><br>
+        <b>Sources</b><br>
+        Relief, photos aériennes, bâtiments 3D : © swisstopo<br>
+        Pistes, remontées, restaurants : © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a> (licence ODbL)<br>
+        Neige : Copernicus Sentinel-2 (ESA), 27.02.2026<br>
+        Moteur 3D : CesiumJS · Carte 2D : Leaflet<br><br>
+        Ta position GPS reste sur ton téléphone : elle n'est envoyée nulle part.
+      </div>
     </div>
   </div>
   <div class="outil">
@@ -1670,6 +1682,15 @@ async function initReal(c){
       viewerR.useBrowserRecommendedResolution=false;
       viewerR.resolutionScale=Math.min(1.75,devicePixelRatio||1)/(devicePixelRatio||1);
       sc.globe.maximumScreenSpaceError=4; // Cesium compte cette valeur en pixels d'écran : le détail du relief ne change pas
+      // Fluidité pendant les déplacements :
+      //  - pendant qu'on bouge la carte, image calculée à la finesse « normale » (×1), puis de nouveau nette à l'arrêt ;
+      //  - moins de tuiles lointaines (brouillard), pas de préchargement des tuiles voisines, chargement plus progressif.
+      const NET=viewerR.resolutionScale,LEGER=1/(devicePixelRatio||1);
+      let fin=null;
+      viewerR.camera.moveStart.addEventListener(()=>{clearTimeout(fin);if(viewerR.resolutionScale!==LEGER&&NET!==LEGER)viewerR.resolutionScale=LEGER;window.__bouge=true;});
+      viewerR.camera.moveEnd.addEventListener(()=>{clearTimeout(fin);fin=setTimeout(()=>{viewerR.resolutionScale=NET;window.__bouge=false;sc.requestRender();},250);});
+      sc.fog.enabled=true;sc.fog.screenSpaceErrorFactor=4;
+      sc.globe.preloadSiblings=false;sc.globe.preloadAncestors=true;sc.globe.loadingDescendantLimit=12;
       sc.skyBox.show=false;sc.sun.show=false;sc.moon.show=false;
       sc.postProcessStages.fxaa.enabled=false;sc.globe.showGroundAtmosphere=false;
     }
@@ -1731,6 +1752,7 @@ async function initReal(c){
       if(e&&!e.zoneKey&&!e.name){setTimeout(()=>viewerR.selectedEntity=undefined,0);return;} // élément sans nom : pas de fiche avec un code
       if(e&&e.zoneKey){const k=e.zoneKey;setTimeout(()=>{viewerR.selectedEntity=undefined;choisir(k);},0);}});
     pretR=true;if(typeof CHARGE!=="undefined")CHARGE.ok("relief");
+    try{viewerR.creditDisplay.addStaticCredit(new Cesium.Credit('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>',true));}catch(e){}
     setTimeout(()=>{if(typeof POI!=="undefined")POI.visible();},1500);
     gardeSol(); // la caméra ne peut plus passer sous la carte
     if(typeof GPS!=="undefined"){GPS.surReal();GPS.modeChange();}
@@ -2167,15 +2189,19 @@ function visibleReal(){
   function taille(){cv.width=innerWidth;cv.height=innerHeight;
     fl=Array.from({length:Math.round(innerWidth*innerHeight/9000)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,
       r:1+Math.random()*2.5,v:.4+Math.random()*1.1,o:Math.random()*6.28}));}
+  let tourne=false;
   function anim(){cx.clearRect(0,0,cv.width,cv.height);
+    if(!on){tourne=false;return;} // désactivée : plus aucun calcul (avant, l'écran était effacé 60 fois par seconde pour rien)
     if(on){cx.fillStyle="rgba(255,255,255,.85)";cx.shadowColor="rgba(120,150,190,.6)";cx.shadowBlur=2;
       for(const f of fl){f.y+=f.v;f.o+=.01;f.x+=Math.sin(f.o)*.4;
         if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width;}
         cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.28);cx.fill();}}
     requestAnimationFrame(anim);}
-  addEventListener("resize",taille);taille();anim();
-  document.getElementById("flocons").onchange=e=>on=e.target.checked;
+  const lancer=()=>{if(on&&!tourne){tourne=true;requestAnimationFrame(anim);}};
+  addEventListener("resize",taille);taille();
+  document.getElementById("flocons").onchange=e=>{on=e.target.checked;lancer();};
   if(MOBILE){document.getElementById("flocons").checked=false;on=false;} // économie de batterie
+  lancer();
 })();
 
 boutons();
@@ -2486,7 +2512,7 @@ const JOURNEE=(function(){
         if(t!==dernierTxt){txt.textContent=t;dernierTxt=t;}bar.style.width=w+"px";}
     }catch(e){}
   }
-  setInterval(maj,300);
+  setInterval(()=>{if(!(MOBILE&&window.__bouge))maj();},MOBILE?600:300);
   bouton.onclick=e=>{e.stopPropagation();
     if(modeReal&&pretR){const C=Cesium,sc=viewerR.scene,cam=viewerR.camera;
       const r=cam.getPickRay(new C.Cartesian2(innerWidth/2,innerHeight/2)),cible=r&&sc.globe.pick(r,sc);
