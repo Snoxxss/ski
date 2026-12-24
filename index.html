@@ -13,7 +13,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
   *{box-sizing:border-box}
   :root{--fond:#ffffff;--txt:#1f2633;--doux:#6b7280;--ligne:#e5e7eb;--accent:#1f3b5c;--survol:#f3f4f6;
@@ -39,6 +38,7 @@
   .dom.raz{color:var(--doux);border-style:dashed}
 
   /* Choix du mode */
+  #modes{display:none!important} /* uniquement la 3D réaliste */
   #modes{top:12px;left:50%;transform:translateX(-50%);display:flex;padding:3px;gap:2px}
   #modes button{border:0;background:none;padding:6px 14px;border-radius:7px;cursor:pointer;color:var(--doux);font-weight:500}
   #modes button:hover{background:var(--survol);color:var(--txt)}
@@ -449,7 +449,6 @@
 <button id="btn3d" hidden></button><button id="btnReal" hidden></button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 
 /* ---------- Écran de chargement ---------- */
