@@ -1454,19 +1454,28 @@ function garesReal(){
         for(let s=1;s<=n;s++)gP.add(x+(x2-x)*s/(n+1),y+(y2-y)*s/(n+1));}
     }
   }
+  // bâtiments des infrastructures (restaurants, secours, guichets) : à moins de RAYON_POI m d'un point d'intérêt
+  const gI=new Map(),RAYON_POI=25;
+  if(typeof POI!=="undefined")for(const p of POI.pts()){const x=p.lo*kx,y=p.la*ky,k=Math.floor(x/RAYON_POI)+","+Math.floor(y/RAYON_POI);
+    (gI.get(k)||gI.set(k,[]).get(k)).push([x,y,p.cat]);}
+  const poiProche=(x,y)=>{const cx=Math.floor(x/RAYON_POI),cy=Math.floor(y/RAYON_POI);let best=null,bd=RAYON_POI*RAYON_POI;
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [px,py,c] of gI.get((cx+i)+","+(cy+j))||[]){const d=(px-x)**2+(py-y)**2;if(d<bd){bd=d;best=c;}}
+    return best;};
   const cache=new WeakMap();
-  const type=f=>{ // "gare", "piste" ou ""
+  const type=f=>{ // "gare", "piste", "poi:<catégorie>" ou ""
     if(cache.has(f))return cache.get(f);
     const la=+f.getProperty("Latitude"),lo=+f.getProperty("Longitude");let t="";
     if(MASQUES.has(String(f.getProperty("OBJEKTART")))){cache.set(f,"");return "";} // auvents, ponts, murs : poteaux non modélisés -> semblent flotter
-    if(isFinite(la)&&isFinite(lo)){const x=lo*kx,y=la*ky;
-      t=gG.proche(x,y,RAYON_GARE)?"gare":gP.proche(x,y,RAYON_PISTE)?"piste":"";}
+    if(isFinite(la)&&isFinite(lo)){const x=lo*kx,y=la*ky,pc=poiProche(x,y);
+      t=gG.proche(x,y,RAYON_GARE)?"gare":pc?"poi:"+pc:gP.proche(x,y,RAYON_PISTE)?"piste":"";}
     cache.set(f,t);return t;
   };
   const orange=C.Color.fromCssColorString("#f0b44c"),blanc=C.Color.fromCssColorString("#f7f6f2"); // pas #ffffff : Cesium ignore le blanc pur
   const style=new C.Cesium3DTileStyle();
-  style.show={evaluate:f=>type(f)==="piste"};
-  style.color={evaluateColor:(f,res)=>C.Color.clone(blanc,res)};
+  const teinte={resto:C.Color.fromCssColorString("#f4c38f"),secours:C.Color.fromCssColorString("#f2a0a6"),info:C.Color.fromCssColorString("#9fc1f2")};
+  const poiAff=c=>typeof POI==="undefined"||POI.affiche(c);
+  style.show={evaluate:f=>{const t=type(f);return t==="piste"||(t.startsWith("poi:")&&poiAff(t.slice(4)));}};
+  style.color={evaluateColor:(f,res)=>{const t=type(f);return C.Color.clone(t.startsWith("poi:")?teinte[t.slice(4)]:blanc,res);}};
   batR.colorBlendMode=C.Cesium3DTileColorBlendMode.REPLACE; // couleur unie (blanc / orange) au lieu des teintes d'origine
   batR.style=style;
   visibleReal();
@@ -2055,6 +2064,8 @@ const POI=(function(){
     for(const k in l2d)(on[k]?map.addLayer(l2d[k]):map.removeLayer(l2d[k]));
     dessiner3d();m3d.forEach(x=>x.m.getElement().style.display=on[x.cat]?"":"none");
     dessinerReal();ents.forEach(x=>x.e.show=!!on[x.cat]);
+    if(typeof batR!=="undefined"&&batR&&batR.style&&pts.length){ // bâtiments des infrastructures : suivent les réglages
+      if(!batR._poiPret){batR._poiPret=true;garesReal();}else batR.makeStyleDirty();}
     if(viewerR&&viewerR.scene.requestRenderMode)viewerR.scene.requestRender();
   }
   async function charger(){
@@ -2072,7 +2083,7 @@ const POI=(function(){
     dessiner2d();visible();
   }
   charger();
-  return {visible,pts:()=>pts};
+  return {visible,pts:()=>pts,affiche:c=>on[c]!==false};
 })();
 
 // Mode de départ : 3D réaliste. Ouverte en double-clic (file://), la 3D réaliste ne peut pas fonctionner -> carte 2D.
