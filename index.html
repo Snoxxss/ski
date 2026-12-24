@@ -336,7 +336,24 @@
   </ul>
   <div class="ch-astuce" id="chAstuce"></div>
   <button id="chPasser">Afficher la carte maintenant</button>
+  <small id="chErreur" style="max-width:340px;color:#fca5a5;font-size:12px;display:none"></small>
+  <small style="position:absolute;bottom:10px;opacity:.45;font-size:11px">version du 24.12.2026 – 21 h</small>
 </div>
+<script>
+/* Filet de sécurité de l'écran de chargement : indépendant du reste de l'appli.
+   Même si un fichier externe tarde ou si une erreur bloque le démarrage, on peut toujours passer. */
+(function(){
+  const fermer=()=>{const el=document.getElementById("chargement");if(!el)return;el.classList.add("fini");setTimeout(()=>el.remove(),600);};
+  const b=document.getElementById("chPasser");b.onclick=fermer;
+  setTimeout(()=>b.classList.add("vu"),6000);
+  setTimeout(fermer,45000);
+  window.addEventListener("error",e=>{const z=document.getElementById("chErreur");if(!z)return;
+    if(!(e instanceof ErrorEvent)&&!(e.target&&e.target.tagName==="SCRIPT"))return; // images manquantes : sans importance
+    z.style.display="block";z.textContent="Erreur au démarrage : "+(e.message||("fichier introuvable : "+((e.target&&e.target.src)||"").split("/").slice(2,3)))+(e.filename?" ("+e.filename.split("/").pop()+":"+e.lineno+")":"");},true);
+  window.addEventListener("unhandledrejection",e=>{const z=document.getElementById("chErreur");if(!z)return;
+    z.style.display="block";z.textContent="Erreur au démarrage : "+(e.reason&&e.reason.message||e.reason);});
+})();
+</script>
 <div id="wrap"><div id="map"></div><div id="map3d"></div><div id="mapReal"></div></div>
 <canvas id="neige"></canvas>
 
@@ -477,6 +494,7 @@
 <script>
 
 /* ---------- Écran de chargement ---------- */
+const MOBILE_TOT=matchMedia("(pointer:coarse)").matches||innerWidth<760;
 const CHARGE=(function(){
   const el=document.getElementById("chargement"),barre=document.getElementById("chBarre"),astuce=document.getElementById("chAstuce"),passer=document.getElementById("chPasser");
   const fait={pistes:false,relief:false,image:false};let fini=false,maxT=0,tVu=false;
@@ -497,10 +515,10 @@ const CHARGE=(function(){
     setTimeout(()=>{el.classList.add("fini");setTimeout(()=>el.remove(),600);},350);}
   passer.onclick=terminer;
   setTimeout(()=>passer.classList.add("vu"),7000);   // si c'est long : on peut passer
-  setTimeout(terminer,60000);                         // sécurité (réseau lent)
+  setTimeout(terminer,MOBILE_TOT?25000:60000);         // sécurité (réseau lent)
   // si l'appli ne démarre pas en 3D réaliste, seules les pistes comptent
   setTimeout(()=>{if(typeof modeReal!=="undefined"&&!modeReal&&!(typeof viewerR!=="undefined"&&viewerR)){fait.relief=fait.image=true;maj();}},4000);
-  return {ok(k){fait[k]=true;maj();},
+  return {ok(k){fait[k]=true;if(k==="relief"&&MOBILE_TOT)setTimeout(()=>{fait.image=true;maj();},3000);maj();},
     tuiles(n){if(fini||!fait.relief)return;if(n>maxT)maxT=n;if(n>0)tVu=true;
       if(tVu&&(n===0||(maxT>20&&n<=maxT*0.1))){fait.image=true;maj();}/* presque tout chargé : on montre la carte */else maj(maxT?1-n/maxT:0);}};
 })();
@@ -1767,7 +1785,7 @@ function basesReal(){
   }
   const placer=async()=>{
     const pts=BASES.map(b=>C.Cartographic.fromDegrees(b.lon,b.lat));
-    try{await C.sampleTerrainMostDetailed(viewerR.scene.terrainProvider,pts);}catch(err){try{await C.sampleTerrain(viewerR.scene.terrainProvider,11,pts);}catch(e2){}}
+    try{await C.sampleTerrain(viewerR.scene.terrainProvider,13,pts);}catch(err){}
     ents.forEach(([b,e],i)=>{const h=pts[i].height;
       if(Number.isFinite(h)&&h>200){e.position=C.Cartesian3.fromDegrees(b.lon,b.lat,h+3);e._place=true;e.show=document.getElementById("bases").checked;}});
     if(ents.some(([,e])=>!e._place))setTimeout(placer,5000); // relief pas encore disponible : on réessaie
