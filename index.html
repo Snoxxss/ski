@@ -1471,7 +1471,25 @@ async function chargerModele(rect){
     // La clé change si le rendu (MODELE_VERSION) ou les pistes changent, pour ne jamais montrer une vieille image.
     const memoire=("caches" in window)&&location.protocol!=="file:";
     const cle=(x,y,z)=>`https://ski4v.local/modele/${MODELE_VERSION}/${z>=13&&donnees3d?donnees3d.pistes.features.length:0}/${z}/${x}/${y}.webp`;
+    // Loin des pistes, inutile de calculer l'image très fine : au-delà d'un certain zoom on garde
+    // l'image du niveau précédent (agrandie). Près des pistes et des remontées, rien ne change.
+    const VIDE=document.createElement("canvas");VIDE.width=VIDE.height=1;
+    prov._tileDiscardPolicy={isReady:()=>true,shouldDiscardImage:im=>im===VIDE};
+    let cellsProche=null,cellsMoyen=null; // cases de 0,01° (~1 km) à moins de ~1,5 km / ~4 km d'une piste ou remontée
+    const preparerCases=()=>{if(cellsProche||!donnees3d)return;cellsProche=new Set();cellsMoyen=new Set();
+      const add=(set,lo,la,m)=>{for(let i=Math.floor((lo-m/0.7)*100);i<=Math.floor((lo+m/0.7)*100);i++)for(let j=Math.floor((la-m)*100);j<=Math.floor((la+m)*100);j++)set.add(i+","+j);};
+      for(const f of [...donnees3d.pistes.features,...donnees3d.lifts.features])for(const [lo,la] of f.geometry.coordinates){add(cellsProche,lo,la,0.014);add(cellsMoyen,lo,la,0.036);}};
+    const touche=(set,x,y,z)=>{const n=2**z,w=x/n*360-180,e=(x+1)/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI,no=lat(y),so=lat(y+1);
+      for(let i=Math.floor(w*100);i<=Math.floor(e*100);i++)for(let j=Math.floor(so*100);j<=Math.floor(no*100);j++)if(set.has(i+","+j))return true;return false;};
+    const NIV_MOYEN=15,NIV_LOIN=14; // zoom max à 1,5–4 km des pistes / au-delà de 4 km
+    const SANS_LOD=new URLSearchParams(location.search).has("lodoff"); // test : ?lodoff = ancien comportement
+    const tropFin=(x,y,z)=>{if(SANS_LOD||z<=NIV_LOIN)return false;preparerCases();if(!cellsProche)return false;
+      if(touche(cellsProche,x,y,z))return false;if(z<=NIV_MOYEN&&touche(cellsMoyen,x,y,z))return false;return true;};
+    window.STAT_TUILES={demandees:0,evitees:0,parNiveau:{}};
+    window.STAT_TUILES.tropFin=tropFin; // pour les tests
     prov.requestImage=(x,y,z)=>(async()=>{
+      const ST=window.STAT_TUILES;ST.demandees++;ST.parNiveau[z]=(ST.parNiveau[z]||0)+1;
+      if(tropFin(x,y,z)){ST.evitees++;return VIDE;}
       const k=cle(x,y,z);
       if(memoire){try{
         const r=await (await caches.open(CACHE_MODELE)).match(k);
@@ -1652,6 +1670,7 @@ async function initReal(c){
       sc.primitives.add(batR);
     }catch(e){console.warn("Bâtiments swisstopo indisponibles",e);}
     viewerR.selectedEntityChanged.addEventListener(e=>{
+      if(e&&!e.zoneKey&&!e.name){setTimeout(()=>viewerR.selectedEntity=undefined,0);return;} // élément sans nom : pas de fiche avec un code
       if(e&&e.zoneKey){const k=e.zoneKey;setTimeout(()=>{viewerR.selectedEntity=undefined;choisir(k);},0);}});
     pretR=true;if(typeof CHARGE!=="undefined")CHARGE.ok("relief");
     setTimeout(()=>{if(typeof POI!=="undefined")POI.visible();},1500);
