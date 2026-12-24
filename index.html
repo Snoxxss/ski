@@ -1664,7 +1664,12 @@ async function initReal(c){
       // sinon les tuiles ne se chargent que lorsqu'on touche l'écran. Dès que tout est chargé, on s'arrête.
       setInterval(()=>{if(!sc.globe.tilesLoaded||(batR&&batR.show&&!batR.tilesLoaded))sc.requestRender();},200);
       // allègements téléphone : moins de pixels et de détail, pas de ciel étoilé, de soleil ni de lune dessinés
-      viewerR.resolutionScale=0.8;sc.globe.maximumScreenSpaceError=4;
+      // Netteté : avant, l'image était calculée à 80 % de la résolution « normale » (1 pixel CSS), puis agrandie
+      // sur l'écran haute définition du téléphone (×2,5 à ×3) : les textes paraissaient pixelisés.
+      // On calcule maintenant à la vraie finesse de l'écran, plafonnée à ×1,75 pour garder la fluidité.
+      viewerR.useBrowserRecommendedResolution=false;
+      viewerR.resolutionScale=Math.min(1.75,devicePixelRatio||1)/(devicePixelRatio||1);
+      sc.globe.maximumScreenSpaceError=4; // Cesium compte cette valeur en pixels d'écran : le détail du relief ne change pas
       sc.skyBox.show=false;sc.sun.show=false;sc.moon.show=false;
       sc.postProcessStages.fxaa.enabled=false;sc.globe.showGroundAtmosphere=false;
     }
