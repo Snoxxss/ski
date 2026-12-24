@@ -1812,18 +1812,40 @@ function garesReal(){
   const poiProche=(x,y)=>{const cx=Math.floor(x/RAYON_POI),cy=Math.floor(y/RAYON_POI);let best=null,bd=RAYON_POI*RAYON_POI;
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [px,py,c] of gI.get((cx+i)+","+(cy+j))||[]){const d=(px-x)**2+(py-y)**2;if(d<bd){bd=d;best=c;}}
     return best;};
-  const cache=new WeakMap();
+  let cache=new WeakMap();
+  // Chaque point d'intérêt prend aussi LE bâtiment le plus proche (jusqu'à 60 m) : utile quand le point est
+  // au bord d'un grand bâtiment (office du tourisme dans un immeuble, restaurant dans une gare…).
+  const RAYON_LIEN=60,pts=typeof POI!=="undefined"?POI.pts():[],gL=new Map();
+  pts.forEach((p,i)=>{const x=p.lo*kx,y=p.la*ky,k=Math.floor(x/RAYON_LIEN)+","+Math.floor(y/RAYON_LIEN);(gL.get(k)||gL.set(k,[]).get(k)).push([x,y,i]);});
+  const lien=batR._liens||(batR._liens={meilleur:new Map(),cat:new Map()}); // n° du point -> {uuid,d} ; uuid -> catégorie
+  lien.meilleur.clear();lien.cat.clear();
+  let aRestyler=false;
+  const examiner=contenu=>{
+    if(!contenu||!contenu.featuresLength)return;
+    for(let n=0;n<contenu.featuresLength;n++){const f=contenu.getFeature(n);
+      if(MASQUES.has(String(f.getProperty("OBJEKTART"))))continue;
+      const la=+f.getProperty("Latitude"),lo=+f.getProperty("Longitude"),id=f.getProperty("UUID");if(!isFinite(la)||!isFinite(lo)||!id)continue;
+      const x=lo*kx,y=la*ky,cx=Math.floor(x/RAYON_LIEN),cy=Math.floor(y/RAYON_LIEN);
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [px,py,k] of gL.get((cx+i)+","+(cy+j))||[]){
+        const d=Math.hypot(px-x,py-y);if(d>RAYON_LIEN)continue;const b=lien.meilleur.get(k);
+        if(!b||d<b.d-0.5){if(b&&b.uuid!==id)lien.cat.delete(b.uuid);lien.meilleur.set(k,{uuid:id,d});lien.cat.set(id,pts[k].cat);aRestyler=true;}}}
+  };
+  const vus=new WeakSet();
+  if(!batR._ecouteLiens){batR._ecouteLiens=true;
+    batR.tileVisible.addEventListener(tile=>{const c=tile.content;if(c&&!vus.has(c)){vus.add(c);if(batR._examiner)batR._examiner(c);}});
+    setInterval(()=>{if(batR._aRestyler&&batR._aRestyler()){cache=new WeakMap();batR.makeStyleDirty();viewerR.scene.requestRender();}},1500);}
+  batR._examiner=examiner;batR._aRestyler=()=>{const r=aRestyler;aRestyler=false;if(r)cache=new WeakMap();return r;};
   const type=f=>{ // "gare", "piste", "poi:<catégorie>" ou ""
     if(cache.has(f))return cache.get(f);
     const la=+f.getProperty("Latitude"),lo=+f.getProperty("Longitude");let t="";
     if(MASQUES.has(String(f.getProperty("OBJEKTART")))){cache.set(f,"");return "";} // auvents, ponts, murs : poteaux non modélisés -> semblent flotter
-    if(isFinite(la)&&isFinite(lo)){const x=lo*kx,y=la*ky,pc=poiProche(x,y);
+    if(isFinite(la)&&isFinite(lo)){const x=lo*kx,y=la*ky,lc=lien.cat.get(f.getProperty("UUID")),pc=lc||poiProche(x,y);
       t=gG.proche(x,y,RAYON_GARE)?"gare":pc?"poi:"+pc:gP.proche(x,y,RAYON_PISTE)?"piste":"";}
     cache.set(f,t);return t;
   };
   const orange=C.Color.fromCssColorString("#f0b44c"),blanc=C.Color.fromCssColorString("#f7f6f2"); // pas #ffffff : Cesium ignore le blanc pur
   const style=new C.Cesium3DTileStyle();
-  const teinte={resto:C.Color.fromCssColorString("#f4c38f"),secours:C.Color.fromCssColorString("#f2a0a6"),info:C.Color.fromCssColorString("#9fc1f2")};
+  const teinte={resto:C.Color.fromCssColorString("#f4c38f"),secours:C.Color.fromCssColorString("#f2a0a6"),info:C.Color.fromCssColorString("#78a9ef")};
   const poiAff=c=>typeof POI==="undefined"||POI.affiche(c);
   style.show={evaluate:f=>{const t=type(f);return t==="piste"||(t.startsWith("poi:")&&poiAff(t.slice(4)));}};
   style.color={evaluateColor:(f,res)=>{const t=type(f);return C.Color.clone(t.startsWith("poi:")?teinte[t.slice(4)]:blanc,res);}};
