@@ -76,12 +76,43 @@
   /* Panneau des pistes */
   #tiroir{top:12px;left:12px;bottom:12px;width:300px;display:flex;flex-direction:column;transform:translateX(calc(-100% - 20px));transition:transform .2s ease}
   #tiroir.ouvert{transform:none;z-index:1160}
-  body.tiroir #entete{left:324px;max-width:calc(100vw - 640px)}
+  body.tiroir #entete{left:364px;max-width:calc(100vw - 690px)}
+  body.tiroir #modes{left:calc(50% + 180px)}
   #tiroir header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px}
   #tiroir header b{font-size:14px}
   #tiroir header button{border:0;background:none;cursor:pointer;font-size:18px;color:var(--doux);line-height:1}
-  #search{margin:0 14px 8px;padding:7px 10px;border:1px solid var(--ligne);border-radius:7px;background:#f9fafb}
-  #search:focus{outline:2px solid var(--accent);outline-offset:-1px;background:#fff}
+  #tiroir{width:340px}
+  .rch{position:relative;margin:0 14px 10px}
+  .rch svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--doux);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none}
+  #search{width:100%;padding:10px 34px 10px 36px;border:1.5px solid var(--ligne);border-radius:10px;background:#f6f7f9;font-size:14px}
+  #search:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(31,59,92,.12)}
+  #rchVider{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:#e5e7eb;cursor:pointer;font-size:15px;line-height:1;color:#374151}
+  .filtres{padding:0 14px 6px;border-bottom:1px solid var(--ligne)}
+  .ftitre{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1.5px solid var(--ligne);border-radius:999px;cursor:pointer;font-size:12.5px;user-select:none;background:#fff;color:#4b5563;transition:background .12s}
+  .chip input{display:none}
+  .chip .ci{font-size:12px;line-height:1}
+  .chip:not(:has(input:checked)){opacity:.65;text-decoration:line-through}
+  .chip:has(input:checked){background:var(--c);border-color:var(--c);color:#fff}
+  #poiEtat{display:block;padding:0 0 4px}
+  .res{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:9px;cursor:pointer}
+  .res:hover,.res.actif{background:#eef3fb}
+  .res .ico{flex:none;min-width:30px;height:30px;padding:0 4px;border-radius:7px;display:grid;place-items:center;color:#fff;font:700 12px/1 system-ui}
+  .res .txt{min-width:0;flex:1}
+  .res .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res .s{color:var(--doux);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res mark{background:#ffe58f;color:inherit;border-radius:2px;padding:0 1px}
+  .vide{padding:18px 10px;color:var(--doux);text-align:center}
+  details.parc{border-radius:8px}
+  details.parc summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 8px;border-radius:8px;font-weight:600}
+  details.parc summary::-webkit-details-marker{display:none}
+  details.parc summary:hover{background:var(--survol)}
+  details.parc summary .n{margin-left:auto;color:var(--doux);font-weight:500;font-size:12px}
+  details.parc summary::after{content:"›";color:var(--doux);transition:transform .15s}
+  details.parc[open] summary::after{transform:rotate(90deg)}
+  details.parc .res{margin-left:6px}
+  .grp2{margin:10px 8px 4px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--doux)}
   #list{flex:1;overflow:auto;padding:0 6px 10px}
   .grp{margin:12px 8px 4px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);display:flex;align-items:center;gap:7px}
   .sw{width:16px;height:4px;border-radius:2px;display:inline-block}
@@ -182,30 +213,44 @@
   <button data-mode="real">3D réaliste</button>
 </nav>
 
-<aside id="tiroir" class="ui carte">
-  <header><b>Pistes et remontées</b><button id="fermerTiroir" title="Fermer">×</button></header>
-  <input id="search" placeholder="Piste, ou n° / nom de remontée…" inputmode="search">
-  <div id="list"></div>
+<aside id="tiroir" class="ui carte" aria-label="Recherche et affichage">
+  <header><b>Rechercher</b><button id="fermerTiroir" title="Fermer (Échap)">×</button></header>
+  <div class="rch">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+    <input id="search" placeholder="N° de remontée, piste, restaurant…" autocomplete="off" spellcheck="false" inputmode="search" aria-label="Rechercher">
+    <button id="rchVider" title="Effacer" hidden>×</button>
+  </div>
+  <div class="filtres">
+    <div class="ftitre">Afficher sur la carte</div>
+    <div class="chips">
+      <label class="chip" style="--c:#374151"><input type="checkbox" id="lifts" checked><span class="ci">🚡</span>Remontées</label>
+      <label class="chip" style="--c:#e67e22"><input type="checkbox" class="poi-ck" data-cat="resto" checked><span class="ci">🍴</span>Restaurants</label>
+      <label class="chip" style="--c:#d7263d"><input type="checkbox" class="poi-ck" data-cat="secours" checked><span class="ci">✚</span>Secours</label>
+      <label class="chip" style="--c:#1f6fd9"><input type="checkbox" class="poi-ck" data-cat="info" checked><span class="ci">i</span>Guichets</label>
+    </div>
+    <div class="chips">
+      <label class="chip" style="--c:#27ae60"><input type="checkbox" class="diff-ck" data-g="vert" checked>Vertes</label>
+      <label class="chip" style="--c:#1e6fd9"><input type="checkbox" class="diff-ck" data-g="bleu" checked>Bleues</label>
+      <label class="chip" style="--c:#e3262b"><input type="checkbox" class="diff-ck" data-g="rouge" checked>Rouges</label>
+      <label class="chip" style="--c:#111111"><input type="checkbox" class="diff-ck" data-g="noir" checked>Noires</label>
+      <label class="chip" style="--c:#f39c12"><input type="checkbox" class="diff-ck" data-g="itin" checked>Itinéraires</label>
+    </div>
+    <small class="rien" id="poiEtat"></small>
+  </div>
+  <div id="list" role="listbox" aria-label="Résultats"></div>
 </aside>
 
 <div id="outils" class="ui">
   <div class="outil" id="oPistes">
-    <button data-bulle="Pistes et remontées" aria-label="Pistes et remontées"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button data-bulle="Rechercher et filtrer  ( / )" aria-label="Rechercher et filtrer"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg></button>
   </div>
   <div class="outil">
     <button data-bulle="Affichage" aria-label="Affichage"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
     <div class="menu carte">
       <h3>Afficher</h3>
-      <label class="ligne">Remontées mécaniques<input type="checkbox" class="inter" id="lifts" checked></label>
       <label class="ligne">Zones des domaines<input type="checkbox" class="inter" id="zones" checked></label>
       <label class="ligne">Stations de départ<input type="checkbox" class="inter" id="bases" checked></label>
       <label class="ligne"><span>Bâtiments 3D<small>3D réaliste : gares et bâtiments près des pistes</small></span><input type="checkbox" class="inter" id="bat3d" checked></label>
-      <div class="sep"></div>
-      <h3>Points d'intérêt</h3>
-      <label class="ligne"><span><i class="poi-car" style="background:#e67e22">🍴</i>Restaurants et buvettes</span><input type="checkbox" class="inter poi-ck" data-cat="resto" checked></label>
-      <label class="ligne"><span><i class="poi-car" style="background:#d7263d">✚</i>Secours et santé</span><input type="checkbox" class="inter poi-ck" data-cat="secours" checked></label>
-      <label class="ligne"><span><i class="poi-car" style="background:#1f6fd9">i</i>Guichets et information</span><input type="checkbox" class="inter poi-ck" data-cat="info" checked></label>
-      <small class="rien" id="poiEtat"></small>
       <div class="sep"></div>
       <label class="ligne">Neige qui tombe<input type="checkbox" class="inter" id="flocons" checked></label>
       <div class="sep"></div>
@@ -673,7 +718,8 @@ function cadrer(b,maxZoom){ // centre la vue 2D ou 3D sur un rectangle
 
 function appliquer(){
   for(const p of pistes){
-    const a=actif(p.dom);
+    const a=actif(p.dom),v=diffVisible(p.diff);
+    if(v!==pisteLayer.hasLayer(p.ly)){if(v){pisteLayer.addLayer(p.ly);contourLayer.addLayer(p.ct);}else{pisteLayer.removeLayer(p.ly);contourLayer.removeLayer(p.ct);}}
     p.ly.setStyle({opacity:a?.95:.12,weight:a?3.5:2});
     p.ct.setStyle({opacity:sel.has(p.dom)?.9:0});
   }
@@ -706,41 +752,159 @@ function allerRemontee(r){
   if(mode3d&&map3d){new maplibregl.Popup().setLngLat(r.g[0]).setHTML(ficheRemontee(r.n,r.t,r.dn)).addTo(map3d);return;}
   L.popup().setLatLng(b.getCenter()).setContent(ficheRemontee(r.n,r.t,r.dn)).openOn(map);
 }
+/* ================= Recherche ================= */
+// texte comparable : sans accents, minuscules, ponctuation retirée
+const norm=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/['’`]/g," ").replace(/[^a-z0-9]+/g," ").trim();
+function unEcart(a,b){ // une seule faute de frappe (lettre en trop, en moins ou différente)
+  if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++e>1)return false;
+    if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
+  return e+(a.length-i)+(b.length-j)<=1;}
+function scoreTexte(q,cible){
+  if(!q)return 0;if(cible===q)return 100;if(cible.startsWith(q))return 80;
+  const mots=cible.split(" ");let tot=0;
+  for(const w of q.split(" ")){let m=0;
+    for(const c of mots){if(c===w)m=Math.max(m,30);else if(c.startsWith(w))m=Math.max(m,22);
+      else if(w.length>=3&&c.includes(w))m=Math.max(m,14);
+      else if(w.length>=4&&(unEcart(w,c)||unEcart(w,c.slice(0,w.length))))m=Math.max(m,10);}
+    if(!m)return 0;tot+=m;}
+  return tot;}
+function surligner(txt,q){ // met en évidence les mots cherchés
+  const t=String(txt??"");if(!q)return esc(t);
+  const mots=q.split(" ").filter(w=>w.length>=1);const n=norm(t);let marques=new Array(t.length).fill(false);
+  // correspondance sur la version sans accents (même longueur que l'original pour les lettres latines)
+  const base=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(base.length===t.length)for(const w of mots){let i=base.indexOf(w);while(i>=0){for(let k=i;k<i+w.length;k++)marques[k]=true;i=base.indexOf(w,i+w.length);}}
+  let out="",dans=false;for(let i=0;i<t.length;i++){if(marques[i]&&!dans){out+="<mark>";dans=true;}if(!marques[i]&&dans){out+="</mark>";dans=false;}out+=esc(t[i]);}
+  return out+(dans?"</mark>":"");}
+const GRP_DIFF={novice:"vert",easy:"bleu",intermediate:"rouge",advanced:"noir",expert:"noir",freeride:"itin",extreme:"itin",inconnu:"autre"};
+const NOM_DIFF={novice:"Verte",easy:"Bleue",intermediate:"Rouge",advanced:"Noire",expert:"Noire (expert)",freeride:"Itinéraire",extreme:"Itinéraire extrême",inconnu:"Piste"};
+const ICO_CAT={resto:["#e67e22","🍴","Restaurant"],secours:["#d7263d","✚","Secours"],info:["#1f6fd9","i","Guichet / info"]};
+const domDe=(la,lo)=>{const d=classer([[la,lo]]);return d?DOMAINS[d].nom.split(" (")[0].split(" – ")[0]:"";};
+function distTxt(la,lo){const p=typeof GPS!=="undefined"&&GPS.position&&GPS.position();if(!p)return "";
+  const d=km([p.lat,p.lon],[la,lo]);return d<1?` · à ${Math.round(d*1000)} m`:` · à ${d.toFixed(1)} km`;}
+
+let indexR=null; // reconstruit quand les données changent
+function construireIndex(){
+  const items=[];
+  // remontées (tronçons d'une même remontée réunis)
+  if(donnees3d){const vus=new Map();
+    for(const ft of donnees3d.lifts.features){const p=ft.properties;if(PAS_UNE_LIGNE.has(p.t))continue;
+      const num=numero(p.n),cle=num!==undefined?"n"+num:"l"+p.n+p.t,v=vus.get(cle);
+      if(v){v.g.push(...ft.geometry.coordinates);v.n=(v.n||"").replace(/ \(.*\)$/,"");continue;}
+      vus.set(cle,{num,n:p.n,t:p.t,dom:p.dom,dn:p.dn,g:[...ft.geometry.coordinates]});}
+    for(const [cle,r] of vus){const nom=r.n||TYPE_FR[r.t]||"Remontée",m=r.g[0];
+      items.push({id:"rm:"+cle,cat:"rm",dom:r.dom,num:r.num,titre:nom,sous:(TYPE_FR[r.t]||"Remontée")+" · "+DOMAINS[r.dom].nom.split(" (")[0].split(" – ")[0],
+        ico:[DOMAINS[r.dom].couleur,r.num!==undefined?String(r.num):"🚡"],cible:norm(nom+" "+(TYPE_FR[r.t]||"")),la:m[1],lo:m[0],aller:()=>allerRemontee(r)});}
+  }
+  // pistes (tronçons réunis par nom + difficulté + domaine)
+  for(const x of groupes(()=>true)){const sansNom=x.n==="Piste sans nom";
+    items.push({id:"p:"+x.dom+"|"+x.diff+"|"+x.n,cat:"piste",dom:x.dom,diff:x.diff,titre:x.n,
+      sous:`${NOM_DIFF[x.diff]} · ${DOMAINS[x.dom].nom.split(" (")[0].split(" – ")[0]} · ${x.len.toFixed(1)} km`,
+      ico:[DIFF[x.diff].c,"⛷"],cible:norm(x.n+" "+NOM_DIFF[x.diff]+" piste"),malus:sansNom?40:0,aller:()=>allerPiste(x)});}
+  // points d'intérêt
+  if(typeof POI!=="undefined")POI.pts().forEach((p,i)=>{const [c,sy,nomCat]=ICO_CAT[p.cat],d=domDe(p.la,p.lo),ty=POI.typeTexte(p);
+    items.push({id:"poi:"+p.cat+":"+p.la+","+p.lo,cat:p.cat,titre:p.n||ty,sous:ty+(d?" · "+d:""),ico:[c,sy],
+      cible:norm((p.n||"")+" "+ty+" "+nomCat),la:p.la,lo:p.lo,malus:p.n?0:20,aller:()=>POI.aller(p)});});
+  // stations de départ
+  for(const b of BASES)items.push({id:"base:"+b.nom,cat:"base",titre:b.nom,sous:"Station de départ",ico:[b.moi?"#d7263d":"#123a63",b.moi?"⭐":"🚡"],
+    cible:norm(b.nom+" station village"),la:b.lat,lo:b.lon,aller:()=>allerBase(b)});
+  return items;
+}
+function chercher(qBrut){
+  const q=norm(qBrut);if(!indexR)indexR=construireIndex();
+  const res=[];
+  for(const it of indexR){
+    if(it.dom&&!actif(it.dom))continue;
+    let sc=0;
+    if(it.cat==="rm"&&it.num!==undefined){const ns=norm(it.num);
+      if(ns===q||ns===q.replace(/^n ?/,""))sc=300;else if(/^\d/.test(q)&&ns.startsWith(q))sc=200;}
+    sc=Math.max(sc,scoreTexte(q,it.cible));
+    if(sc>0)res.push({it,sc:sc-(it.malus||0)+(it.cat==="rm"?5:0)});
+  }
+  return res.sort((a,b)=>b.sc-a.sc||a.it.titre.localeCompare(b.it.titre,"fr",{numeric:true})).map(r=>r.it);
+}
+const ORDRE_CAT=[["rm","Remontées"],["piste","Pistes"],["resto","Restaurants"],["secours","Secours"],["info","Guichets et information"],["base","Stations"]];
+let resultatsAffiches=[],actifIdx=-1;
+function ligneResultat(it,q){
+  const d=document.createElement("div");d.className="res";d.setAttribute("role","option");
+  const pos=it.la!=null?distTxt(it.la,it.lo):"";
+  d.innerHTML=`<span class="ico" style="background:${it.ico[0]}">${esc(it.ico[1])}</span><span class="txt"><div class="t">${surligner(it.titre,q)}</div><div class="s">${esc(it.sous)}${pos}</div></span>`;
+  d.onclick=()=>choisirResultat(it);return d;}
+function choisirResultat(it){
+  try{const r=JSON.parse(localStorage.getItem("ski4v_recents")||"[]").filter(x=>x!==it.id);r.unshift(it.id);localStorage.setItem("ski4v_recents",JSON.stringify(r.slice(0,6)));}catch(e){}
+  it.aller();
+  if(MOBILE)document.getElementById("fermerTiroir").click(); // téléphone : on dégage la carte
+}
 function liste(){
-  const f=document.getElementById("search").value.trim().toLowerCase();
-  const rm=remonteesTrouvees(f);
-  const g=groupes(actif).filter(x=>!f||x.n.toLowerCase().includes(f))
-    .sort((a,b)=>ORDRE.indexOf(a.diff)-ORDRE.indexOf(b.diff)||a.n.localeCompare(b.n,"fr"));
-  const box=document.getElementById("list");box.innerHTML="";
-  if(rm.length){ // remontées en premier
-    const h=document.createElement("div");h.className="grp";h.innerHTML=`<span class="sw" style="background:#333"></span>Remontées`;box.appendChild(h);
-    for(const r of rm.slice(0,15)){const it=document.createElement("div");it.className="it";
-      it.innerHTML=`<span>${r.num!==undefined?`<b class="numrm" style="background:${DOMAINS[r.dom].couleur}">${esc(String(r.num))}</b>`:""}${esc(r.n||TYPE_FR[r.t]||"Remontée")}</span><small>${esc(TYPE_FR[r.t]||"")}</small>`;
-      it.onclick=()=>allerRemontee(r);box.appendChild(it);}
+  const box=document.getElementById("list");if(!box)return;
+  const brut=document.getElementById("search").value,q=norm(brut);
+  document.getElementById("rchVider").hidden=!brut;
+  box.innerHTML="";resultatsAffiches=[];actifIdx=-1;indexR=null;
+  if(q){ // résultats regroupés par catégorie
+    const res=chercher(brut);
+    if(!res.length){box.innerHTML=`<div class="vide">Aucun résultat pour « ${esc(brut)} ».<br><small>Essayez un numéro (ex. 113), un nom de piste ou de restaurant.</small></div>`;return;}
+    const meilleur=res[0];const h0=document.createElement("div");h0.className="grp2";h0.textContent="Meilleur résultat";box.appendChild(h0);
+    box.appendChild(ligneResultat(meilleur,q));resultatsAffiches.push(meilleur);
+    for(const [cat,nom] of ORDRE_CAT){const l=res.filter(r=>r.cat===cat&&r!==meilleur).slice(0,cat==="piste"?12:8);if(!l.length)continue;
+      const h=document.createElement("div");h.className="grp2";h.textContent=nom;box.appendChild(h);
+      for(const it of l){box.appendChild(ligneResultat(it,q));resultatsAffiches.push(it);}}
+    activer(0);return;
   }
-  let cur=null;
-  for(const x of g){
-    if(x.diff!==cur){cur=x.diff;const h=document.createElement("div");h.className="grp";
-      h.innerHTML=`<span class="sw" style="background:${DIFF[cur].c}"></span>${esc(DIFF[cur].t)}`;box.appendChild(h);}
-    const it=document.createElement("div");it.className="it";
-    it.innerHTML=`<span><span class="pt" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${DOMAINS[x.dom].couleur}"></span>${esc(x.n)}</span><small>${sel.size===1?"":esc(DOMAINS[x.dom].nom.split(" ")[0])+" · "}${x.len.toFixed(1)} km</small>`;
-    it.onclick=()=>{const b=L.featureGroup(x.ly).getBounds();cadrer(b,15);
-      if(modeReal&&pretR){const k=x.dom+"|"+x.diff+"|"+x.n,e=entR.pistes.find(p=>p.key===k);
-        if(e)viewerR.selectedEntity=e.ly;return;}
-      if(mode3d&&pret3d&&map3d.getLayer("hl")){
-        map3d.setFilter("hl",["==",["get","key"],x.dom+"|"+x.diff+"|"+x.n]);
-        setTimeout(()=>map3d.setFilter("hl",["==",["get","key"],""]),2500);return;}
-      x.ly.forEach(l=>{l.setStyle({weight:8});l.bringToFront();});
-      setTimeout(()=>x.ly.forEach(l=>l.setStyle({weight:3.5})),1500);x.ly[0].openPopup();};
-    box.appendChild(it);
-  }
-  if(!g.length&&!rm.length)box.innerHTML='<div class="it"><small>Aucune piste ni remontée trouvée.</small></div>';
+  // recherche vide : récents + parcourir par catégorie
+  if(!indexR)indexR=construireIndex();
+  let rec=[];try{rec=JSON.parse(localStorage.getItem("ski4v_recents")||"[]");}catch(e){}
+  const recents=rec.map(id=>indexR.find(x=>x.id===id)).filter(Boolean);
+  if(recents.length){const h=document.createElement("div");h.className="grp2";h.textContent="Récents";box.appendChild(h);
+    recents.forEach(it=>{box.appendChild(ligneResultat(it,""));resultatsAffiches.push(it);});}
+  const h=document.createElement("div");h.className="grp2";h.textContent="Parcourir";box.appendChild(h);
+  const tri={rm:(a,b)=>String(a.num??"zz").localeCompare(String(b.num??"zz"),"fr",{numeric:true}),
+    piste:(a,b)=>ORDRE.indexOf(a.diff)-ORDRE.indexOf(b.diff)||a.titre.localeCompare(b.titre,"fr")};
+  for(const [cat,nom] of ORDRE_CAT){
+    const l=indexR.filter(x=>x.cat===cat&&(!x.dom||actif(x.dom))).sort(tri[cat]||((a,b)=>a.titre.localeCompare(b.titre,"fr")));if(!l.length)continue;
+    const det=document.createElement("details");det.className="parc";
+    const ic=cat==="rm"?["#374151","🚡"]:cat==="piste"?["#1e6fd9","⛷"]:cat==="base"?["#123a63","⭐"]:ICO_CAT[cat];
+    det.innerHTML=`<summary><span class="ico" style="background:${ic[0]};min-width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#fff;font:700 11px system-ui">${esc(ic[1])}</span>${esc(nom)}<span class="n">${l.length}</span></summary>`;
+    det.addEventListener("toggle",()=>{if(det.open&&det.children.length===1)l.forEach(it=>det.appendChild(ligneResultat(it,"")));},{once:false});
+    box.appendChild(det);}
+}
+function activer(i){
+  const el=[...document.querySelectorAll("#list > .res")];if(!el.length)return;
+  actifIdx=(i+el.length)%el.length;el.forEach((e,k)=>e.classList.toggle("actif",k===actifIdx));
+  el[actifIdx].scrollIntoView({block:"nearest"});}
+function allerPiste(x){
+  setFiltreDiff(GRP_DIFF[x.diff],true);
+  const b=L.featureGroup(x.ly).getBounds();cadrer(b,15);
+  if(modeReal&&pretR){const k=x.dom+"|"+x.diff+"|"+x.n,e=entR.pistes.find(p=>p.key===k);if(e)setTimeout(()=>viewerR.selectedEntity=e.ly,900);return;}
+  if(mode3d&&pret3d&&map3d.getLayer("hl")){map3d.setFilter("hl",["==",["get","key"],x.dom+"|"+x.diff+"|"+x.n]);
+    setTimeout(()=>map3d.setFilter("hl",["==",["get","key"],""]),2500);return;}
+  x.ly.forEach(l=>{l.setStyle({weight:8});l.bringToFront();});
+  setTimeout(()=>x.ly.forEach(l=>l.setStyle({weight:3.5})),1500);x.ly[0].openPopup();
+}
+function allerBase(b){
+  if(modeReal&&pretR){voirReal(b.lat,b.lon,1800);const e=entR.bases.find(x=>x.name===b.nom);if(e)setTimeout(()=>viewerR.selectedEntity=e,900);}
+  else if(mode3d&&map3d)map3d.flyTo({center:[b.lon,b.lat],zoom:15,pitch:60,duration:1500});
+  else{map.flyTo([b.lat,b.lon],15);L.popup().setLatLng([b.lat,b.lon]).setContent(popupBase(b)).openOn(map);}
 }
 
-document.getElementById("search").oninput=liste;
-document.getElementById("search").addEventListener("keydown",e=>{if(e.key!=="Enter")return;
-  const r=remonteesTrouvees(e.target.value.trim().toLowerCase());if(r.length){allerRemontee(r[0]);return;}
-  const p=document.querySelector("#list .it");if(p&&p.onclick)p.onclick();});
+/* ----- Filtres « Afficher sur la carte » : pistes par couleur ----- */
+const filtresDiff={vert:true,bleu:true,rouge:true,noir:true,itin:true,autre:true};
+try{Object.assign(filtresDiff,JSON.parse(localStorage.getItem("ski4v_diff")||"{}"));}catch(e){}
+const diffVisible=d=>filtresDiff[GRP_DIFF[d]||"autre"]!==false;
+function setFiltreDiff(g,v){if(filtresDiff[g]===v)return;filtresDiff[g]=v;
+  const c=document.querySelector(`.diff-ck[data-g="${g}"]`);if(c)c.checked=v;
+  try{localStorage.setItem("ski4v_diff",JSON.stringify(filtresDiff));}catch(e){}appliquer();}
+document.querySelectorAll(".diff-ck").forEach(c=>{c.checked=filtresDiff[c.dataset.g]!==false;c.onchange=()=>setFiltreDiff(c.dataset.g,c.checked);});
+
+const champ=document.getElementById("search");
+let tempo;champ.oninput=()=>{clearTimeout(tempo);tempo=setTimeout(liste,90);};
+champ.addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"){e.preventDefault();activer(actifIdx+1);}
+  else if(e.key==="ArrowUp"){e.preventDefault();activer(actifIdx-1);}
+  else if(e.key==="Enter"){e.preventDefault();const it=resultatsAffiches[Math.max(0,actifIdx)];if(it)choisirResultat(it);}
+  else if(e.key==="Escape"&&champ.value){e.stopPropagation();champ.value="";liste();}
+});
+document.getElementById("rchVider").onclick=()=>{champ.value="";liste();champ.focus();};
 document.getElementById("lifts").onchange=e=>{e.target.checked?map.addLayer(liftLayer):map.removeLayer(liftLayer);visible3d();visibleReal();};
 document.getElementById("zones").onchange=e=>{e.target.checked?map.addLayer(zoneLayer):map.removeLayer(zoneLayer);visible3d();visibleReal();};
 
@@ -831,6 +995,8 @@ function appliquer3d(){
   const liste=["literal",[...sel]];
   const dans=prop=>["in",["get",prop],liste];
   const m=(a,b)=>sel.size?["case",dans("dom"),a,b]:a;
+  const vis=["literal",Object.keys(GRP_DIFF).filter(diffVisible)],fd=["in",["get","diff"],vis];
+  map3d.setFilter("pistes",["all",["==",["get","cul"],""],fd]);map3d.setFilter("pistes-cul",["all",["!=",["get","cul"],""],fd]);map3d.setFilter("contours",fd);
   map3d.setPaintProperty("pistes","line-opacity",m(.95,.12));
   map3d.setPaintProperty("contours","line-opacity",sel.size?["case",dans("dom"),.9,0]:0);
   map3d.setPaintProperty("lifts","line-opacity",m(.8,.1));
@@ -895,6 +1061,8 @@ document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
     document.getElementById("oPistes").classList.toggle("ouvert",v);if(v)document.getElementById("search").focus();}
   document.querySelector("#oPistes button").onclick=e=>{e.stopPropagation();fermer();basculerTiroir();};
   document.getElementById("fermerTiroir").onclick=()=>basculerTiroir(false);
+  document.addEventListener("keydown",e=>{const ecrit=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if((e.key==="/"&&!ecrit)||(e.key.toLowerCase()==="k"&&(e.ctrlKey||e.metaKey))){e.preventDefault();basculerTiroir(true);document.getElementById("search").select();}});
   // fond de la carte 2D
   const fonds={hiver,ete,sat};
   document.querySelectorAll("input[name=fond2d]").forEach(r=>r.onchange=()=>{
@@ -1698,6 +1866,7 @@ function appliquerReal(){
   if(!pretR||!entR.pistes.length)return;
   const C=Cesium;
   for(const p of entR.pistes){
+    p.ly.show=p.cont.show=diffVisible(p.key.split("|")[1]);
     const col=C.Color.fromCssColorString(p.c).withAlpha(actif(p.dom)?1:.15);
     p.ly.polyline.material=p.cul?new C.PolylineDashMaterialProperty({color:col,dashLength:18}):new C.ColorMaterialProperty(col);
     p.cont.polyline.material=new C.ColorMaterialProperty(C.Color.fromCssColorString(DOMAINS[p.dom].couleur).withAlpha(sel.has(p.dom)?.9:0));
@@ -1849,6 +2018,7 @@ const GPS=(function(){
   // si l'utilisateur déplace la carte lui-même, on arrête de suivre
   map.on("dragstart",lacher);
   return {
+    position:()=>pos,
     lacher,
     modeChange(){ // après un changement de mode : recréer les marqueurs et recentrer
       if(!pos)return;entPt=entAcc=null;dernierCam=null;premier=true;
@@ -2081,9 +2251,19 @@ const POI=(function(){
     const nb=k=>pts.filter(x=>x.cat===k).length;
     etat(`${nb("resto")} restaurants · ${nb("secours")} secours · ${nb("info")} guichets (OpenStreetMap)`);
     dessiner2d();visible();
+    if(typeof liste==="function")liste(); // les restaurants deviennent cherchables
   }
   charger();
-  return {visible,pts:()=>pts,affiche:c=>on[c]!==false};
+  function aller(p){
+    if(!on[p.cat]){on[p.cat]=true;const c=document.querySelector(`.poi-ck[data-cat="${p.cat}"]`);if(c)c.checked=true;visible();}
+    if(modeReal&&pretR){voirReal(p.la,p.lo,450);const e=ents.find(x=>x.e.position&&Math.abs(Cesium.Cartographic.fromCartesian(x.e.position.getValue()).latitude-Cesium.Math.toRadians(p.la))<1e-7&&x.cat===p.cat);
+      if(e)setTimeout(()=>viewerR.selectedEntity=e.e,1200);return;}
+    if(mode3d&&map3d){map3d.flyTo({center:[p.lo,p.la],zoom:16,pitch:55,duration:1400});
+      setTimeout(()=>new maplibregl.Popup({offset:16}).setLngLat([p.lo,p.la]).setHTML(fiche(p)).addTo(map3d),1400);return;}
+    map.flyTo([p.la,p.lo],16);setTimeout(()=>L.popup({offset:[0,-8]}).setLatLng([p.la,p.lo]).setContent(fiche(p)).openOn(map),900);
+  }
+  const typeTexte=p=>TY[p.ty]||CAT[p.cat].nom;
+  return {visible,pts:()=>pts,affiche:c=>on[c]!==false,aller,typeTexte};
 })();
 
 // Mode de départ : 3D réaliste. Ouverte en double-clic (file://), la 3D réaliste ne peut pas fonctionner -> carte 2D.
