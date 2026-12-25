@@ -1315,15 +1315,15 @@ document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
 
 /* ---------- Stations de départ (coordonnées approximatives) ---------- */
 const BASES=[
-  {nom:"Le Châble – ta station de départ",lat:46.0793,lon:7.2107,moi:true,
-   info:"Télécabines vers <b>Verbier</b> (9 min) et vers <b>Bruson</b>.<br>Gare (train Martigny – Le Châble) et grands parkings gratuits.<br>Depuis Etagnières : env. 95 km / ~1h10 en voiture (A9 → Martigny), ou ~2h en train via Lausanne et Martigny."},
+  {nom:"Le Châble",lat:46.0793,lon:7.2107,
+   info:"Télécabines vers <b>Verbier</b> (9 min) et vers <b>Bruson</b>.<br>Gare (train Martigny – Le Châble) et grands parkings gratuits."},
   {nom:"Verbier – Médran",lat:46.0990,lon:7.2290,info:"Arrivée de la télécabine du Châble, départ des remontées de Verbier."},
   {nom:"La Tzoumaz",lat:46.1447,lon:7.2368,info:"Télécabine vers Savoleyres."},
   {nom:"Haute-Nendaz",lat:46.1849,lon:7.2954,info:"Télécabine de Tracouet."},
   {nom:"Veysonnaz",lat:46.1960,lon:7.3360,info:"Départ du secteur Veysonnaz."},
   {nom:"Thyon 2000",lat:46.1810,lon:7.3700,info:"Départ du secteur Thyon."}
 ];
-const MOI=BASES.find(b=>b.moi);
+const MOI=BASES[0]; // Le Châble (le point « Ma station » a été retiré : station affichée comme les autres)
 const htmlBase=b=>`<div class="base${b.moi?" moi":""}">${b.moi?"⭐":"🚡"}${b.moi?'<span class="base-lbl">Ma station</span>':""}</div>`;
 const popupBase=b=>`<b>${esc(b.nom)}</b><br>${b.info}`;
 const baseLayer=L.layerGroup().addTo(map);
