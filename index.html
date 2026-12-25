@@ -1685,9 +1685,9 @@ async function initReal(c){
       const rendre=()=>{sc.requestRender();setTimeout(()=>sc.requestRender(),400);};
       for(const ev of ["click","change","input","touchend"])document.addEventListener(ev,rendre,{passive:true});
       viewerR.selectedEntityChanged.addEventListener(rendre);
-      // Pendant un chargement (relief, image, bâtiments), on continue de redessiner ~5 fois/s :
+      // Pendant un chargement (relief, image, bâtiments), on continue de redessiner :
       // sinon les tuiles ne se chargent que lorsqu'on touche l'écran. Dès que tout est chargé, on s'arrête.
-      setInterval(()=>{if(!sc.globe.tilesLoaded||(batR&&batR.show&&!batR.tilesLoaded))sc.requestRender();},200);
+      setInterval(()=>{if(!sc.globe.tilesLoaded||(batR&&batR.show&&!batR.tilesLoaded)||window.__bouge)sc.requestRender();},60); // ~16 images/s pendant le chargement : les tuiles sont traitées image par image
       // allègements téléphone : moins de pixels et de détail, pas de ciel étoilé, de soleil ni de lune dessinés
       // Netteté : avant, l'image était calculée à 80 % de la résolution « normale » (1 pixel CSS), puis agrandie
       // sur l'écran haute définition du téléphone (×2,5 à ×3) : les textes paraissaient pixelisés.
@@ -1699,11 +1699,26 @@ async function initReal(c){
       //  - pendant qu'on bouge la carte, image calculée à la finesse « normale » (×1), puis de nouveau nette à l'arrêt ;
       //  - moins de tuiles lointaines (brouillard), pas de préchargement des tuiles voisines, chargement plus progressif.
       const NET=viewerR.resolutionScale,LEGER=1/(devicePixelRatio||1);
-      let fin=null;
-      viewerR.camera.moveStart.addEventListener(()=>{clearTimeout(fin);if(viewerR.resolutionScale!==LEGER&&NET!==LEGER)viewerR.resolutionScale=LEGER;window.__bouge=true;});
-      viewerR.camera.moveEnd.addEventListener(()=>{clearTimeout(fin);fin=setTimeout(()=>{viewerR.resolutionScale=NET;window.__bouge=false;sc.requestRender();},250);});
+      // (on se base sur les gestes du doigt et non sur les événements de caméra : changer la finesse redimensionne
+      //  l'image, ce que Cesium prend pour un mouvement -> boucle sans fin)
+      let netPret=false,dernierGeste=0,avant=null;
+      viewerR.resolutionScale=LEGER; // premier chargement en finesse « normale » : beaucoup plus rapide sur téléphone
+      const geste=()=>{dernierGeste=Date.now();window.__bouge=true;if(viewerR.resolutionScale!==LEGER)viewerR.resolutionScale=LEGER;};
+      const cv=viewerR.scene.canvas;
+      for(const ev of ["pointerdown","touchstart","wheel"])cv.addEventListener(ev,geste,{passive:true});
+      cv.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="touch")geste();},{passive:true});
+      setInterval(()=>{
+        const cam=viewerR.camera,p=cam.positionWC,d=cam.directionWC;
+        const imm=avant&&Cesium.Cartesian3.equalsEpsilon(p,avant.p,0,0.05)&&Cesium.Cartesian3.equalsEpsilon(d,avant.d,1e-6);
+        avant={p:Cesium.Cartesian3.clone(p),d:Cesium.Cartesian3.clone(d)};
+        if(!netPret&&pretR&&sc.globe.tilesLoaded&&!window.__bouge)netPret=true; // tout est chargé : on passe en net
+        if(window.__bouge&&imm&&Date.now()-dernierGeste>350)window.__bouge=false;   // doigt levé et caméra arrêtée (élan fini)
+        const voulu=(netPret&&!window.__bouge)?NET:LEGER;
+        if(viewerR.resolutionScale!==voulu){viewerR.resolutionScale=voulu;sc.requestRender();}
+      },150);
+      setTimeout(()=>{netPret=true;},45000);
       sc.fog.enabled=true;sc.fog.screenSpaceErrorFactor=4;
-      sc.globe.preloadSiblings=false;sc.globe.preloadAncestors=true;sc.globe.loadingDescendantLimit=12;
+      sc.globe.preloadSiblings=false;sc.globe.preloadAncestors=true;
       sc.skyBox.show=false;sc.sun.show=false;sc.moon.show=false;
       sc.postProcessStages.fxaa.enabled=false;sc.globe.showGroundAtmosphere=false;
     }
